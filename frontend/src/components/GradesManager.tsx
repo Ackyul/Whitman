@@ -194,10 +194,24 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
         : selectedGrade;
 
     if (!targetGrade) return [];
-    return courses.filter(
+    const list = courses.filter(
       (c) => c.gradeName.trim().toLowerCase() === targetGrade.trim().toLowerCase()
     );
-  }, [courses, currentRole, activeStudent, selectedGrade]);
+
+    // Si el usuario es DOCENTE (y no es Admin/Director de gestión), filtrar solo sus cursos asignados
+    if (currentRole === 'DOCENTE' && currentUser?.name) {
+      const teacherNameNorm = currentUser.name.trim().toLowerCase();
+      const myCourses = list.filter((c) => {
+        if (!c.teacherName) return false;
+        const cTNorm = c.teacherName.trim().toLowerCase();
+        return cTNorm === teacherNameNorm || cTNorm.includes(teacherNameNorm) || teacherNameNorm.includes(cTNorm);
+      });
+      // Si tiene cursos asignados específicamente a su nombre, mostrar solo esos. Si aún no le asignaron, mostrar la lista completa
+      if (myCourses.length > 0) return myCourses;
+    }
+
+    return list;
+  }, [courses, currentRole, activeStudent, selectedGrade, currentUser]);
 
   useEffect(() => {
     if (coursesForCurrentGrade.length > 0) {
@@ -859,7 +873,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
             <button
               onClick={handleSaveRosterGrades}
               disabled={savingRoster || studentsInSelection.length === 0}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs transition disabled:opacity-50"
+              className="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2.5 px-5 rounded-xl text-xs flex items-center gap-2 shadow-md transition disabled:opacity-50 active:scale-95 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{savingRoster ? 'Guardando...' : 'Guardar Notas'}</span>
@@ -908,30 +922,36 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
             </div>
           </div>
 
-          {/* Tabla de Alumnos */}
+          {/* Tabla de Alumnos: Vista en Tabla para Desktop / Tarjetas Táctiles para Móvil */}
           {studentsInSelection.length === 0 ? (
             <p className="text-xs text-slate-400 py-6 text-center">No hay alumnos en esta sección.</p>
           ) : (
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3">#</th>
-                    <th className="py-2.5 px-3">DNI</th>
-                    <th className="py-2.5 px-3">Alumno</th>
-                    <th className="py-2.5 px-3 w-28">Nota (0-20)</th>
-                    <th className="py-2.5 px-3">Observación</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {studentsInSelection.map((student, idx) => {
-                    const currentScore = rosterScores[student.id] || '';
-                    return (
-                      <tr key={student.id} className="hover:bg-slate-50 transition">
-                        <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-slate-700">{student.dni}</td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-900">{student.name}</td>
-                        <td className="py-2.5 px-3">
+            <>
+              {/* VISTA MÓVIL (TARJETAS GRANDES TÁCTILES) */}
+              <div className="block md:hidden space-y-3">
+                {studentsInSelection.map((student, idx) => {
+                  const currentScore = rosterScores[student.id] || '';
+                  return (
+                    <div
+                      key={student.id}
+                      className="bg-slate-50/80 border border-slate-200 rounded-2xl p-3.5 space-y-2.5 transition active:bg-white"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-[10px] font-bold text-slate-400">#{idx + 1}</span>
+                            <span className="font-mono text-xs font-bold text-burgundy-950 bg-burgundy-50 px-1.5 py-0.5 rounded border border-burgundy-100">
+                              DNI {student.dni}
+                            </span>
+                          </div>
+                          <h4 className="font-bold text-sm text-slate-900 truncate mt-1">
+                            {student.name}
+                          </h4>
+                        </div>
+
+                        {/* Input de Nota Táctil Grande */}
+                        <div className="shrink-0 text-right">
+                          <label className="block text-[10px] font-bold text-slate-400 uppercase">Nota (0-20)</label>
                           <input
                             type="number"
                             min="0"
@@ -942,26 +962,88 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                             onChange={(e) =>
                               setRosterScores((prev) => ({ ...prev, [student.id]: e.target.value }))
                             }
-                            className="w-20 text-center font-mono font-bold text-sm px-2 py-1 rounded-lg border border-slate-300 focus:border-burgundy-700 focus:outline-none"
+                            className={`w-20 text-center font-mono font-black text-base py-2 rounded-xl border transition ${
+                              currentScore !== ''
+                                ? Number(currentScore) >= 14
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-400'
+                                  : Number(currentScore) >= 11
+                                  ? 'bg-amber-50 text-amber-800 border-amber-400'
+                                  : 'bg-rose-50 text-rose-800 border-rose-400'
+                                : 'bg-white text-slate-900 border-slate-300'
+                            }`}
                           />
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <input
-                            type="text"
-                            placeholder="Comentario opcional..."
-                            value={rosterFeedbacks[student.id] || ''}
-                            onChange={(e) =>
-                              setRosterFeedbacks((prev) => ({ ...prev, [student.id]: e.target.value }))
-                            }
-                            className="w-full text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white"
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                      </div>
+
+                      {/* Observación / Feedback opcional */}
+                      <div>
+                        <input
+                          type="text"
+                          placeholder="Observación opcional para el alumno..."
+                          value={rosterFeedbacks[student.id] || ''}
+                          onChange={(e) =>
+                            setRosterFeedbacks((prev) => ({ ...prev, [student.id]: e.target.value }))
+                          }
+                          className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:border-burgundy-800"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* VISTA DESKTOP (TABLA CLÁSICA) */}
+              <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200">
+                    <tr>
+                      <th className="py-2.5 px-3">#</th>
+                      <th className="py-2.5 px-3">DNI</th>
+                      <th className="py-2.5 px-3">Alumno</th>
+                      <th className="py-2.5 px-3 w-28">Nota (0-20)</th>
+                      <th className="py-2.5 px-3">Observación</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {studentsInSelection.map((student, idx) => {
+                      const currentScore = rosterScores[student.id] || '';
+                      return (
+                        <tr key={student.id} className="hover:bg-slate-50 transition">
+                          <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
+                          <td className="py-2.5 px-3 font-mono font-bold text-slate-700">{student.dni}</td>
+                          <td className="py-2.5 px-3 font-semibold text-slate-900">{student.name}</td>
+                          <td className="py-2.5 px-3">
+                            <input
+                              type="number"
+                              min="0"
+                              max="20"
+                              step="0.5"
+                              placeholder="0-20"
+                              value={currentScore}
+                              onChange={(e) =>
+                                setRosterScores((prev) => ({ ...prev, [student.id]: e.target.value }))
+                              }
+                              className="w-20 text-center font-mono font-bold text-sm px-2 py-1 rounded-lg border border-slate-300 focus:border-burgundy-700 focus:outline-none"
+                            />
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <input
+                              type="text"
+                              placeholder="Comentario opcional..."
+                              value={rosterFeedbacks[student.id] || ''}
+                              onChange={(e) =>
+                                setRosterFeedbacks((prev) => ({ ...prev, [student.id]: e.target.value }))
+                              }
+                              className="w-full text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white"
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -1181,17 +1263,26 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
 
       {/* Modal Individual */}
       {showGradeModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-xl max-w-sm w-full p-5 space-y-3 border border-slate-200">
-            <h3 className="font-bold text-sm text-slate-900">Registrar Calificación</h3>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4 border border-slate-200 animate-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-base text-slate-900">Registrar Calificación</h3>
+              <button
+                type="button"
+                onClick={() => setShowGradeModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition"
+              >
+                ✕
+              </button>
+            </div>
 
-            <form onSubmit={handleSubmitGrade} className="space-y-3">
+            <form onSubmit={handleSubmitGrade} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Curso</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Curso *</label>
                 <select
                   value={modalCourse}
                   onChange={(e) => setModalCourse(e.target.value)}
-                  className="w-full text-xs font-bold border border-slate-200 rounded-xl px-3 py-2 bg-white"
+                  className="w-full text-xs font-bold border border-slate-300 rounded-xl px-3 py-2.5 bg-white text-slate-900 focus:outline-none focus:border-burgundy-800"
                 >
                   {coursesForCurrentGrade.map((c) => (
                     <option key={c.id} value={c.courseName}>{c.courseName}</option>
@@ -1200,12 +1291,12 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Alumno</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Alumno *</label>
                 <select
                   value={selectedStudentId}
                   onChange={(e) => setSelectedStudentId(e.target.value)}
                   required
-                  className="w-full text-xs font-semibold border border-slate-200 rounded-xl px-3 py-2 bg-white"
+                  className="w-full text-xs font-semibold border border-slate-300 rounded-xl px-3 py-2.5 bg-white text-slate-900 focus:outline-none focus:border-burgundy-800"
                 >
                   <option value="">Selecciona alumno...</option>
                   {studentsInSelection.map((s) => (
@@ -1214,21 +1305,23 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Evaluación</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Tipo de Evaluación</label>
                   <select
                     value={evaluationType}
                     onChange={(e) => setEvaluationType(e.target.value as any)}
-                    className="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white"
+                    className="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 bg-white text-slate-900 focus:outline-none focus:border-burgundy-800"
                   >
-                    <option value="PRACTICA">Práctica</option>
-                    <option value="EXAMEN_PARCIAL">Examen</option>
-                    <option value="TAREA">Tarea</option>
+                    <option value="PRACTICA">Práctica Calificada</option>
+                    <option value="EXAMEN_PARCIAL">Examen Mensual</option>
+                    <option value="EXAMEN_FINAL">Examen Bimestral</option>
+                    <option value="TAREA">Tarea / Actividad</option>
+                    <option value="SIMULACRO">Simulacro</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Nota (0-20)</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Nota (0-20) *</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1238,37 +1331,48 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                     placeholder="0-20"
                     value={score}
                     onChange={(e) => setScore(e.target.value)}
-                    className="w-full text-xs font-mono font-bold border border-slate-200 rounded-xl px-3 py-2"
+                    className="w-full text-sm font-mono font-black border border-slate-300 rounded-xl px-3 py-2 bg-white text-center text-burgundy-950 focus:outline-none focus:border-burgundy-800"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Título</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tema / Título de la Práctica *</label>
                 <input
                   type="text"
                   required
-                  placeholder="Ej: Práctica de Funciones"
+                  placeholder="Ej: Práctica de Polinomios y Grados"
                   value={evaluationTitle}
                   onChange={(e) => setEvaluationTitle(e.target.value)}
-                  className="w-full text-xs border border-slate-200 rounded-xl px-3 py-2"
+                  className="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:border-burgundy-800"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Observación para el alumno (Opcional)</label>
+                <input
+                  type="text"
+                  placeholder="Ej: Buen razonamiento en problemas de examen de admisión"
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  className="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:border-burgundy-800"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowGradeModal(false)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingGrade}
-                  className="bg-burgundy-900 text-white font-bold px-4 py-1.5 rounded-xl text-xs"
+                  className="bg-burgundy-900 hover:bg-burgundy-850 text-white font-bold px-5 py-2 rounded-xl text-xs shadow-md transition cursor-pointer"
                 >
-                  Guardar
+                  {savingGrade ? 'Guardando...' : 'Guardar Calificación'}
                 </button>
               </div>
             </form>
@@ -1278,14 +1382,25 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
 
       {/* Modal Edición Directa */}
       {editingGrade && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-xl max-w-sm w-full p-5 space-y-3 border border-slate-200">
-            <h3 className="font-bold text-sm text-slate-900">Modificar Nota</h3>
-            <p className="text-xs text-slate-600 font-semibold">{editingGrade.userName} - {editingGrade.course}</p>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-5 space-y-3.5 border border-slate-200 animate-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900">Modificar Calificación</h3>
+                <p className="text-[11px] text-slate-500 font-medium truncate">{editingGrade.userName} • {editingGrade.course}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingGrade(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-xs"
+              >
+                ✕
+              </button>
+            </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Título</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Tema / Título</label>
                 <input
                   type="text"
                   required
@@ -1306,7 +1421,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                     required
                     value={editScore}
                     onChange={(e) => setEditScore(e.target.value)}
-                    className="w-full text-xs font-mono font-bold border border-slate-200 rounded-xl px-3 py-2"
+                    className="w-full text-xs font-mono font-bold border border-slate-200 rounded-xl px-3 py-2 text-center"
                   />
                 </div>
                 <div>
@@ -1316,7 +1431,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                   <select
                     value={editPeriod}
                     onChange={(e) => setEditPeriod(e.target.value)}
-                    className="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white"
+                    className="w-full text-xs border border-slate-200 rounded-xl px-2 py-2 bg-white"
                   >
                     {activePeriods.map((p) => (
                       <option key={p} value={p}>{p}</option>
@@ -1325,7 +1440,18 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Observación</label>
+                <input
+                  type="text"
+                  value={editFeedback}
+                  onChange={(e) => setEditFeedback(e.target.value)}
+                  placeholder="Comentario opcional..."
+                  className="w-full text-xs border border-slate-200 rounded-xl px-3 py-2"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingGrade(null)}
