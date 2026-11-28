@@ -48,7 +48,7 @@ interface WhitmanContextType {
   showToast: (toast: { type?: 'success' | 'error' | 'info' | 'warning'; title: string; message: string; duration?: number }) => void;
 }
 
-const INACTIVITY_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutos de inactividad
+const INACTIVITY_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000; // 30 días de persistencia de sesión
 const WhitmanContext = createContext<WhitmanContextType | undefined>(undefined);
 
 export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -93,6 +93,9 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch (e) {
       console.warn('Error borrando storage:', e);
     }
+    if (typeof window !== 'undefined') {
+      window.location.href = '/login';
+    }
   }, []);
 
   // Cargar sesión guardada de localStorage al inicio con verificación de inactividad
@@ -104,14 +107,9 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const lastActivity = parsed.lastActivity || 0;
         const now = Date.now();
 
-        // Si han pasado más de 20 minutos desde la última actividad, la sesión ha expirado
+        // Si han pasado más de 30 días sin actividad, la sesión ha expirado
         if (now - lastActivity > INACTIVITY_TIMEOUT_MS) {
           localStorage.removeItem('whitman_user_session');
-          showToast({
-            type: 'warning',
-            title: 'Sesión Expirada por Inactividad',
-            message: 'Han transcurrido más de 20 minutos sin actividad. Ingresa nuevamente.',
-          });
         } else if (parsed.user) {
           setCurrentUser(parsed.user);
           setCurrentRole(parsed.user.role);
@@ -122,21 +120,16 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (parsed.availableRoles) {
             setAvailableRoles(parsed.availableRoles);
           }
-          // Actualizar hora de actividad
           lastActivityRef.current = now;
-          localStorage.setItem(
-            'whitman_user_session',
-            JSON.stringify({ ...parsed, lastActivity: now })
-          );
         }
       }
     } catch (e) {
       console.warn('Error leyendo sesión de localStorage:', e);
     }
     refreshData();
-  }, [showToast]);
+  }, []);
 
-  // Listener de actividad de usuario (mouse, teclado, touch, scroll)
+  // Listener para actualizar último timestamp de actividad en la app
   useEffect(() => {
     if (!currentUser) return;
 
@@ -147,73 +140,10 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
     events.forEach((evt) => window.addEventListener(evt, handleUserActivity, { passive: true }));
 
-    // Verificador periódico de inactividad (cada 15 segundos)
-    const inactivityInterval = setInterval(() => {
-      const now = Date.now();
-      const elapsed = now - lastActivityRef.current;
-
-      if (elapsed > INACTIVITY_TIMEOUT_MS) {
-        logout();
-        showToast({
-          type: 'warning',
-          title: 'Sesión cerrada por inactividad',
-          message: 'Tu cuenta se cerró automáticamente tras 20 minutos de inactividad para proteger tus datos.',
-        });
-      } else {
-        // Persistir timestamp de actividad en localStorage periódicamente
-        try {
-          const saved = localStorage.getItem('whitman_user_session');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            localStorage.setItem(
-              'whitman_user_session',
-              JSON.stringify({ ...parsed, lastActivity: lastActivityRef.current })
-            );
-          }
-        } catch (e) {}
-      }
-    }, 15000);
-
     return () => {
       events.forEach((evt) => window.removeEventListener(evt, handleUserActivity));
-      clearInterval(inactivityInterval);
     };
-  }, [currentUser, logout, showToast]);
-
-  // Verificador de concurrencia de sesión en servidor (detectar inicio de sesión en otro dispositivo)
-  useEffect(() => {
-    if (!currentUser || !sessionToken) return;
-
-    const verifySessionConcurrency = async () => {
-      try {
-        const res = await fetch('/api/auth/session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: currentUser.id,
-            identifier: currentUser.dni,
-            role: currentRole || currentUser.role,
-            sessionToken,
-          }),
-        });
-        const data = await res.json();
-        if (data && data.valid === false && data.reason === 'CONCURRENT_LOGIN') {
-          logout();
-          showToast({
-            type: 'error',
-            title: 'Sesión abierta en otro dispositivo',
-            message: 'Se ha iniciado sesión con tu cuenta desde otro equipo. Esta sesión fue finalizada por seguridad.',
-            duration: 7000,
-          });
-        }
-      } catch (e) {
-        // Falla de red transitoria: no desloguear
-      }
-    };
-
-    const interval = setInterval(verifySessionConcurrency, 45000);
-    return () => clearInterval(interval);
-  }, [currentUser, sessionToken, currentRole, logout, showToast]);
+  }, [currentUser]);
 
   const login = async (identifier: string, role: UserRole, password?: string) => {
     try {

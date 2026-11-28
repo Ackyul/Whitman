@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   LogIn,
   LogOut,
+  Lock,
 } from 'lucide-react';
 
 export default function AsistenciaRoute() {
@@ -30,6 +31,7 @@ export default function AsistenciaRoute() {
     refreshData,
     loading,
     currentUser,
+    currentRole,
     linkedStudents,
   } = useWhitman();
 
@@ -42,8 +44,41 @@ export default function AsistenciaRoute() {
     );
   }
 
+  // 0. BLOQUEO SI NO HAY SESIÓN ACTIVA
+  if (!currentUser) {
+    return (
+      <div className="max-w-md mx-auto py-16 text-center space-y-6">
+        <div className="w-20 h-20 rounded-3xl bg-burgundy-100 text-burgundy-900 flex items-center justify-center mx-auto border-2 border-burgundy-200 shadow-md">
+          <Lock className="w-10 h-10 text-burgundy-800" />
+        </div>
+        <div>
+          <span className="text-xs font-black uppercase tracking-wider text-rose-700 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
+            ÁREA PRIVADA
+          </span>
+          <h2 className="text-2xl font-black font-serif text-slate-900 mt-2">
+            Inicia Sesión para Continuar
+          </h2>
+          <p className="text-xs text-slate-500 max-w-xs mx-auto mt-1">
+            Para consultar tus asistencias y horarios, ingresa con tu DNI.
+          </p>
+        </div>
+        <div className="pt-2">
+          <Link
+            href="/login"
+            className="w-full bg-burgundy-800 hover:bg-burgundy-900 text-white font-black py-3 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm"
+          >
+            <span>Ir a Iniciar Sesión</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const activeRole = currentRole || currentUser.role;
+
   // 1. VISTA PARA EL PADRE DE FAMILIA / APODERADO
-  if (currentUser?.role === 'PADRE') {
+  if (activeRole === 'PADRE') {
     const student = linkedStudents.length > 0 ? linkedStudents[0] : null;
     const studentAttendance = attendance.filter((a) => a.userId === student?.id || a.userDni === student?.dni);
     const today = new Date().toISOString().split('T')[0];
@@ -185,7 +220,7 @@ export default function AsistenciaRoute() {
   };
 
   // 2. VISTA PARA EL ALUMNO
-  if (currentUser?.role === 'ALUMNO') {
+  if (activeRole === 'ALUMNO') {
     const studentAttendance = attendance.filter((a) => a.userId === currentUser.id || a.userDni === currentUser.dni);
     const today = new Date().toISOString().split('T')[0];
     const todayRecord = studentAttendance.find((a) => a.date === today);
