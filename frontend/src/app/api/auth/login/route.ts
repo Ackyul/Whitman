@@ -156,10 +156,11 @@ export async function POST(request: Request) {
       const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
       try {
         await (sql as any).query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS current_session_token VARCHAR(128);`);
+        // Actualizar únicamente el registro de rol PADRE del usuario, sin sobreescribir los tokens de los estudiantes hijos
         await (sql as any).query(`
           UPDATE users SET current_session_token = $1
-          WHERE TRIM(mother_dni) = $2 OR TRIM(father_dni) = $2 OR TRIM(parent_dni) = $2 OR (TRIM(dni) = $2 AND role = 'PADRE');
-        `, [sessionToken, cleanId]);
+          WHERE (TRIM(dni) = $2 AND role = 'PADRE') OR id = $3;
+        `, [sessionToken, cleanId, parentUser.id]);
       } catch (tokErr) {
         console.warn('Error guardando sessionToken para padre:', tokErr);
       }

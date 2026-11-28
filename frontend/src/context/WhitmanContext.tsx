@@ -186,11 +186,15 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const verifySessionConcurrency = async () => {
       try {
-        const id = currentUser.dni || currentUser.id;
         const res = await fetch('/api/auth/session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: id, sessionToken }),
+          body: JSON.stringify({
+            userId: currentUser.id,
+            identifier: currentUser.dni,
+            role: currentRole || currentUser.role,
+            sessionToken,
+          }),
         });
         const data = await res.json();
         if (data && data.valid === false && data.reason === 'CONCURRENT_LOGIN') {
@@ -209,7 +213,7 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const interval = setInterval(verifySessionConcurrency, 45000);
     return () => clearInterval(interval);
-  }, [currentUser, sessionToken, logout, showToast]);
+  }, [currentUser, sessionToken, currentRole, logout, showToast]);
 
   const login = async (identifier: string, role: UserRole, password?: string) => {
     try {

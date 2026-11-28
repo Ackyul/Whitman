@@ -83,15 +83,9 @@ export async function authenticateRequest(
 
     // Buscar usuario en base de datos
     let rows: any[] = [];
-    if (sessionToken && userIdOrDni) {
-      rows = await (sql as any).query(`
-        SELECT id, name, dni, role, hierarchy, current_session_token as "currentSessionToken", active
-        FROM users
-        WHERE (id = $1 OR dni = $1)
-          AND active = true
-        LIMIT 1;
-      `, [userIdOrDni.trim()]);
-    } else if (sessionToken) {
+
+    // 1. Prioridad: Buscar por token de sesión exacto (identificador único de sesión)
+    if (sessionToken) {
       rows = await (sql as any).query(`
         SELECT id, name, dni, role, hierarchy, current_session_token as "currentSessionToken", active
         FROM users
@@ -99,6 +93,30 @@ export async function authenticateRequest(
           AND active = true
         LIMIT 1;
       `, [sessionToken.trim()]);
+    }
+
+    // 2. Si no se encontró por token directo, buscar por ID exacto (Primary Key) o DNI
+    if ((!rows || rows.length === 0) && userIdOrDni) {
+      const cleanId = userIdOrDni.trim();
+      // Buscar primero por ID exacto
+      rows = await (sql as any).query(`
+        SELECT id, name, dni, role, hierarchy, current_session_token as "currentSessionToken", active
+        FROM users
+        WHERE id = $1
+          AND active = true
+        LIMIT 1;
+      `, [cleanId]);
+
+      // Si no se encontró por ID, buscar por DNI
+      if (!rows || rows.length === 0) {
+        rows = await (sql as any).query(`
+          SELECT id, name, dni, role, hierarchy, current_session_token as "currentSessionToken", active
+          FROM users
+          WHERE dni = $1
+            AND active = true
+          LIMIT 1;
+        `, [cleanId]);
+      }
     }
 
     if (!rows || rows.length === 0) {
@@ -111,9 +129,23 @@ export async function authenticateRequest(
 
     const dbUser = rows[0];
 
-    // Si tiene token registrado en la base de datos, validar que coincida
+    // Si tiene token registrado en la base de datos y se envió token, validar coincidencia
     if (dbUser.currentSessionToken && sessionToken) {
-      if (!constantTimeCompare(dbUser.currentSessionToken, sessionToken)) {
+      let tokenMatches = constantTimeCompare(dbUser.currentSessionToken, sessionToken);
+
+      // Si no coincide directamente en esta fila, verificar si el DNI tiene el token en otro rol (multi-rol)
+      if (!tokenMatches && dbUser.dni) {
+        const altRows = await (sql as any).query(`
+          SELECT id FROM users
+          WHERE TRIM(dni) = $1 AND current_session_token = $2
+          LIMIT 1;
+        `, [dbUser.dni.trim(), sessionToken.trim()]);
+        if (altRows && altRows.length > 0) {
+          tokenMatches = true;
+        }
+      }
+
+      if (!tokenMatches) {
         return {
           authorized: false,
           error: 'Token de sesión expirado o sesión abierta en otro dispositivo.',
