@@ -291,7 +291,6 @@ export default function AsistenciaRoute() {
                       <div>
                         <p className="text-xs text-slate-400 font-bold uppercase">🟢 Ingreso</p>
                         <p className="text-sm font-bold text-slate-700">Sin registrar hoy</p>
-                        <p className="text-xs text-slate-400">Pasa carnet por garita</p>
                       </div>
                     </>
                   )}
@@ -320,9 +319,8 @@ export default function AsistenciaRoute() {
                       <div>
                         <p className="text-xs text-slate-400 font-bold uppercase">🟠 Salida</p>
                         <p className="text-sm font-bold text-slate-700">
-                          {todayRecord ? 'En clases (Por marcar)' : 'Pendiente'}
+                          {todayRecord ? 'En clases' : 'Pendiente'}
                         </p>
-                        <p className="text-xs text-slate-400">Marca salida al salir</p>
                       </div>
                     </>
                   )}
