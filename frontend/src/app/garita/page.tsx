@@ -7,6 +7,8 @@ import {
   markAttendance,
   updateAttendanceStatus,
   fetchAttendanceScheduleApi,
+  saveAttendanceScheduleApi,
+  AttendanceSchedule,
 } from '../../lib/api';
 import { soundFX } from '../../lib/soundFX';
 import {
@@ -21,6 +23,7 @@ import {
   LogOut,
   Search,
   Printer,
+  Clock,
   X,
 } from 'lucide-react';
 
@@ -52,6 +55,24 @@ export default function GaritaTotemRoute() {
   // Modal de Impresión del Parte Diario Oficial
   const [showPrintModal, setShowPrintModal] = useState(false);
 
+  // Horarios de Entrada y Salida (editable directo desde Garita)
+  const [schedule, setSchedule] = useState<AttendanceSchedule>({
+    entryStart: '07:00',
+    entryEnd: '08:00',
+    entryTolerance: '08:30',
+    exitStart: '13:00',
+    exitEnd: '15:00',
+  });
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [scheduleForm, setScheduleForm] = useState<AttendanceSchedule>({
+    entryStart: '07:00',
+    entryEnd: '08:00',
+    entryTolerance: '08:30',
+    exitStart: '13:00',
+    exitEnd: '15:00',
+  });
+  const [savingSchedule, setSavingSchedule] = useState(false);
+
   const clearTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const isAuthorized =
@@ -64,6 +85,8 @@ export default function GaritaTotemRoute() {
   useEffect(() => {
     fetchAttendanceScheduleApi()
       .then((sched) => {
+        setSchedule(sched);
+        setScheduleForm(sched);
         const now = new Date();
         const hh = String(now.getHours()).padStart(2, '0');
         const mm = String(now.getMinutes()).padStart(2, '0');
@@ -75,6 +98,20 @@ export default function GaritaTotemRoute() {
         setScanMode(hour >= 12 ? 'SALIDA' : 'INGRESO');
       });
   }, []);
+
+  const handleSaveSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSchedule(true);
+    try {
+      await saveAttendanceScheduleApi(scheduleForm);
+      setSchedule(scheduleForm);
+      setShowScheduleModal(false);
+    } catch (err: any) {
+      alert(err.message || 'Error al guardar horarios');
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
 
   // Escucha global de teclado (pistola lectora o tecleo)
   useEffect(() => {
@@ -332,6 +369,18 @@ export default function GaritaTotemRoute() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setScheduleForm(schedule);
+              setShowScheduleModal(true);
+            }}
+            className="min-h-11 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-bold transition flex items-center gap-2"
+          >
+            <Clock className="w-4 h-4 text-burgundy-900" />
+            <span>Horarios</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowPrintModal(true)}
@@ -838,6 +887,106 @@ export default function GaritaTotemRoute() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL CONFIGURAR HORARIOS DE ENTRADA Y SALIDA */}
+      {showScheduleModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 border border-slate-200">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900">Horarios de Garita</h3>
+              <button
+                type="button"
+                onClick={() => setShowScheduleModal(false)}
+                aria-label="Cerrar"
+                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSchedule} className="space-y-4">
+              <div className="space-y-3">
+                <p className="text-xs font-bold text-emerald-800 uppercase">Entrada</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Inicio</label>
+                    <input
+                      type="time"
+                      required
+                      value={scheduleForm.entryStart}
+                      onChange={(e) => setScheduleForm({ ...scheduleForm, entryStart: e.target.value })}
+                      className="w-full text-base sm:text-sm font-mono font-bold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Límite puntual</label>
+                    <input
+                      type="time"
+                      required
+                      value={scheduleForm.entryEnd}
+                      onChange={(e) => setScheduleForm({ ...scheduleForm, entryEnd: e.target.value })}
+                      className="w-full text-base sm:text-sm font-mono font-bold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Tolerancia tardanza</label>
+                  <input
+                    type="time"
+                    required
+                    value={scheduleForm.entryTolerance}
+                    onChange={(e) => setScheduleForm({ ...scheduleForm, entryTolerance: e.target.value })}
+                    className="w-full text-base sm:text-sm font-mono font-bold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-slate-100 pt-3">
+                <p className="text-xs font-bold text-amber-800 uppercase">Salida</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Inicio</label>
+                    <input
+                      type="time"
+                      required
+                      value={scheduleForm.exitStart}
+                      onChange={(e) => setScheduleForm({ ...scheduleForm, exitStart: e.target.value })}
+                      className="w-full text-base sm:text-sm font-mono font-bold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Fin</label>
+                    <input
+                      type="time"
+                      required
+                      value={scheduleForm.exitEnd}
+                      onChange={(e) => setScheduleForm({ ...scheduleForm, exitEnd: e.target.value })}
+                      className="w-full text-base sm:text-sm font-mono font-bold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowScheduleModal(false)}
+                  className="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm min-h-11 transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingSchedule}
+                  className="w-full sm:w-auto bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm min-h-11 transition disabled:opacity-50"
+                >
+                  {savingSchedule ? 'Guardando...' : 'Guardar horarios'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

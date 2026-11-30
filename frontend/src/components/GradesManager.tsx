@@ -27,6 +27,10 @@ import {
   deleteCourseApi,
   fetchAcademicGradesApi,
   fetchAcademicClasses,
+  fetchAcademicExamsApi,
+  createAcademicExamApi,
+  deleteAcademicExamApi,
+  AcademicExam,
 } from '../lib/api';
 
 interface GradesManagerProps {
@@ -43,16 +47,6 @@ const COLEGIO_PERIODS = [
   'Bimestre II',
   'Bimestre III',
   'Bimestre IV',
-];
-
-const ACADEMIA_PERIODS = [
-  'Examen Ranking 1',
-  'Examen Ranking 2',
-  'Examen Ranking 3',
-  'Examen Ranking 4',
-  'Examen Ranking 5',
-  'Examen Ranking 6',
-  'Simulacro General',
 ];
 
 const EVAL_TYPE_LABELS: Record<string, string> = {
@@ -74,6 +68,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
   const [courses, setCourses] = useState<Course[]>([]);
   const [academicGrades, setAcademicGrades] = useState<Array<{ id: string; name: string; level: string }>>([]);
   const [academicClasses, setAcademicClasses] = useState<AcademicClass[]>([]);
+  const [academicExams, setAcademicExams] = useState<AcademicExam[]>([]);
 
   // Pestaña activa: 'planilla' | 'excel' | 'cursos'
   const [teacherViewTab, setTeacherViewTab] = useState<'planilla' | 'excel' | 'cursos'>('planilla');
@@ -90,7 +85,19 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
   // Modales
   const [showGradeModal, setShowGradeModal] = useState(false);
   const [showCourseModal, setShowCourseModal] = useState(false);
+  const [showExamModal, setShowExamModal] = useState(false);
   const [editingGrade, setEditingGrade] = useState<GradeRecord | null>(null);
+
+  // Nuevo Examen (solo Dirección / Coordinación)
+  const [newExamName, setNewExamName] = useState('');
+  const [newExamType, setNewExamType] = useState('RANKING');
+  const [newExamDate, setNewExamDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [savingExam, setSavingExam] = useState(false);
+
+  const canManageExams =
+    currentRole === 'ADMIN' ||
+    currentUser?.hierarchy === 'DIRECTOR' ||
+    currentUser?.hierarchy === 'COORDINADOR';
 
   // Formulario Individual
   const [selectedStudentId, setSelectedStudentId] = useState('');
@@ -131,14 +138,16 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
 
   const loadAcademicStructure = async () => {
     try {
-      const [crs, grds, cls] = await Promise.all([
+      const [crs, grds, cls, exms] = await Promise.all([
         fetchCoursesApi(),
         fetchAcademicGradesApi(),
         fetchAcademicClasses(),
+        fetchAcademicExamsApi(),
       ]);
       setCourses(crs);
       setAcademicGrades(grds);
       setAcademicClasses(cls);
+      setAcademicExams(exms);
 
       if (grds.length > 0 && !selectedGrade) {
         setSelectedGrade(grds[0].name);
@@ -183,7 +192,36 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
     return lvl.includes('ACADEMIA') || gName.includes('ACADEMIA') || gName.includes('UNSA') || gName.includes('CICLO');
   }, [currentRole, activeStudent, academicGrades, selectedGrade]);
 
-  const activePeriods = isAcademiaMode ? ACADEMIA_PERIODS : COLEGIO_PERIODS;
+  const activePeriods = useMemo(() => {
+    if (!isAcademiaMode) return COLEGIO_PERIODS;
+
+    const targetGrade =
+      currentRole === 'ALUMNO' || currentRole === 'PADRE'
+        ? extractGradeAndSection(activeStudent?.gradeOrClass).grade
+        : selectedGrade;
+
+    const examNames = academicExams
+      .filter(
+        (ex) =>
+          !targetGrade ||
+          !ex.gradeName ||
+          ex.gradeName === 'TODOS' ||
+          ex.gradeName.trim().toLowerCase() === targetGrade.trim().toLowerCase()
+      )
+      .map((ex) => ex.name.trim())
+      .filter(Boolean);
+
+    // También incluir periodos reales que ya existan en notas guardadas en BD (excluyendo genéricos)
+    const gradePeriods = grades
+      .map((g) => (g.period || '').trim())
+      .filter((p) => p && p !== 'Práctica de curso' && !p.startsWith('Bimestre '));
+
+    return Array.from(new Set([...examNames, ...gradePeriods]));
+  }, [isAcademiaMode, academicExams, grades, currentRole, activeStudent, selectedGrade]);
+
+  const defaultPeriodValue = isAcademiaMode
+    ? activePeriods[0] || 'Práctica de curso'
+    : activePeriods[0] || 'Bimestre I';
 
   const availableSections = useMemo(() => {
     if (!selectedGrade) return [];
@@ -281,6 +319,37 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
     }
   };
 
+  const handleCreateExam = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newExamName.trim()) return;
+    setSavingExam(true);
+    try {
+      await createAcademicExamApi({
+        name: newExamName.trim(),
+        examType: newExamType,
+        gradeName: selectedGrade || 'TODOS',
+        examDate: newExamDate,
+      });
+      setNewExamName('');
+      await loadAcademicStructure();
+    } catch (err: any) {
+      alert(err.message || 'Error al crear examen');
+    } finally {
+      setSavingExam(false);
+    }
+  };
+
+  const handleDeleteExam = async (examId: string, examName: string) => {
+    if (!confirm(`¿Eliminar el examen "${examName}"?`)) return;
+    try {
+      await deleteAcademicExamApi(examId);
+      if (selectedPeriod === examName) setSelectedPeriod('TODOS');
+      await loadAcademicStructure();
+    } catch (err: any) {
+      alert(err.message || 'Error al eliminar examen');
+    }
+  };
+
   const handleSubmitGrade = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudentId || !modalCourse || !evaluationTitle.trim() || score === '') {
@@ -303,7 +372,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
         score: numScore,
         maxScore: 20,
         evaluationType,
-        period: selectedPeriod === 'TODOS' ? activePeriods[0] : selectedPeriod,
+        period: selectedPeriod === 'TODOS' ? defaultPeriodValue : selectedPeriod,
         teacherName: currentUser?.name || 'Docente Whitman',
         feedback: feedback.trim(),
       });
@@ -345,7 +414,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
           score: num,
           maxScore: 20,
           evaluationType: rosterEvalType,
-          period: selectedPeriod === 'TODOS' ? activePeriods[0] : selectedPeriod,
+          period: selectedPeriod === 'TODOS' ? defaultPeriodValue : selectedPeriod,
           teacherName: currentUser?.name || 'Docente Whitman',
           feedback: rosterFeedbacks[student.id] || '',
         });
@@ -501,7 +570,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
       score: r.score!,
       maxScore: 20,
       evaluationType: excelEvalType,
-      period: selectedPeriod === 'TODOS' ? activePeriods[0] : selectedPeriod,
+      period: selectedPeriod === 'TODOS' ? defaultPeriodValue : selectedPeriod,
       teacherName: currentUser?.name || 'Docente Whitman',
       feedback: r.feedback || '',
     }));
@@ -525,7 +594,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
     setEditScore(String(grade.score));
     setEditTitle(grade.title);
     setEditFeedback(grade.feedback || '');
-    setEditPeriod(grade.period || (selectedPeriod === 'TODOS' ? activePeriods[0] : selectedPeriod));
+    setEditPeriod(grade.period || (selectedPeriod === 'TODOS' ? defaultPeriodValue : selectedPeriod));
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -642,19 +711,21 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
             </div>
           </div>
 
-          <select
-            value={selectedPeriod}
-            onChange={(e) => setSelectedPeriod(e.target.value)}
-            aria-label={isAcademiaMode ? 'Filtrar por examen ranking' : 'Filtrar por periodo'}
-            className="w-full sm:w-auto text-base sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-800 rounded-xl px-3.5 py-3 min-h-11"
-          >
-            <option value="TODOS">
-              {isAcademiaMode ? 'Todos los exámenes' : 'Todos los periodos'}
-            </option>
-            {activePeriods.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
+          {activePeriods.length > 0 && (
+            <select
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
+              aria-label={isAcademiaMode ? 'Filtrar por examen ranking' : 'Filtrar por periodo'}
+              className="w-full sm:w-auto text-base sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-800 rounded-xl px-3.5 py-3 min-h-11"
+            >
+              <option value="TODOS">
+                {isAcademiaMode ? 'Todos los exámenes' : 'Todos los periodos'}
+              </option>
+              {activePeriods.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+          )}
         </div>
 
         {/* Lista de cursos */}
@@ -767,7 +838,17 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canManageExams && isAcademiaMode && (
+              <button
+                onClick={() => setShowExamModal(true)}
+                className="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm min-h-11 flex items-center justify-center gap-1.5 transition"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Exámenes ({academicExams.length})</span>
+              </button>
+            )}
+
             <button
               onClick={() => setShowCourseModal(true)}
               className="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm min-h-11 flex items-center justify-center gap-1.5 transition"
@@ -849,7 +930,11 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                   className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white text-burgundy-900"
                 >
                   <option value="TODOS">
-                    {isAcademiaMode ? 'Examen Ranking (por defecto)' : 'Periodo (por defecto)'}
+                    {isAcademiaMode
+                      ? activePeriods.length > 0
+                        ? 'Práctica de curso (o elige examen)'
+                        : 'Sin exámenes creados (práctica)'
+                      : 'Periodo (por defecto)'}
                   </option>
                   {activePeriods.map((p) => (
                     <option key={p} value={p}>{p}</option>
@@ -1081,7 +1166,11 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
               className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white text-burgundy-900"
             >
               <option value="TODOS">
-                {isAcademiaMode ? 'Examen Ranking (por defecto)' : 'Periodo (por defecto)'}
+                {isAcademiaMode
+                  ? activePeriods.length > 0
+                    ? 'Práctica de curso (o elige examen)'
+                    : 'Sin exámenes creados (práctica)'
+                  : 'Periodo (por defecto)'}
               </option>
               {activePeriods.map((p) => (
                 <option key={p} value={p}>{p}</option>
@@ -1526,6 +1615,12 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                     onChange={(e) => setEditPeriod(e.target.value)}
                     className="w-full text-base sm:text-sm border border-slate-200 rounded-xl px-3 py-3 min-h-11 bg-white"
                   >
+                    {editPeriod && !activePeriods.includes(editPeriod) && (
+                      <option value={editPeriod}>{editPeriod}</option>
+                    )}
+                    {isAcademiaMode && !activePeriods.includes('Práctica de curso') && editPeriod !== 'Práctica de curso' && (
+                      <option value="Práctica de curso">Práctica de curso</option>
+                    )}
                     {activePeriods.map((p) => (
                       <option key={p} value={p}>{p}</option>
                     ))}
@@ -1561,6 +1656,103 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Gestión de Exámenes Ranking / Simulacros (solo Dirección / Coordinación) */}
+      {showExamModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 border border-slate-200">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900">Exámenes y Simulacros</h3>
+              <button
+                type="button"
+                onClick={() => setShowExamModal(false)}
+                aria-label="Cerrar"
+                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateExam} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Nombre del examen</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej: Examen Ranking 1"
+                  value={newExamName}
+                  onChange={(e) => setNewExamName(e.target.value)}
+                  className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Tipo</label>
+                  <select
+                    value={newExamType}
+                    onChange={(e) => setNewExamType(e.target.value)}
+                    className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3 py-3 min-h-11 bg-white"
+                  >
+                    <option value="RANKING">Examen Ranking</option>
+                    <option value="SIMULACRO">Simulacro</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Fecha</label>
+                  <input
+                    type="date"
+                    value={newExamDate}
+                    onChange={(e) => setNewExamDate(e.target.value)}
+                    className="w-full text-base sm:text-sm border border-slate-200 rounded-xl px-3 py-3 min-h-11 bg-white"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingExam}
+                className="w-full bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm min-h-11 transition disabled:opacity-50"
+              >
+                {savingExam ? 'Creando...' : 'Crear examen'}
+              </button>
+            </form>
+
+            <div className="border-t border-slate-100 pt-3 space-y-2">
+              <p className="text-xs font-bold text-slate-500">Exámenes registrados ({academicExams.length})</p>
+              {academicExams.length === 0 ? (
+                <p className="text-sm text-slate-400 py-3 text-center">No hay exámenes creados.</p>
+              ) : (
+                <div className="space-y-2 max-h-56 overflow-y-auto">
+                  {academicExams.map((ex) => (
+                    <div
+                      key={ex.id}
+                      className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">{ex.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {ex.examType === 'SIMULACRO' ? 'Simulacro' : 'Ranking'}
+                          {ex.examDate ? ` • ${ex.examDate}` : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExam(ex.id, ex.name)}
+                        aria-label={`Eliminar ${ex.name}`}
+                        className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-white transition shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

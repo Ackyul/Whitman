@@ -719,6 +719,55 @@ export async function saveAttendanceScheduleApi(schedule: AttendanceSchedule): P
   return json;
 }
 
+export interface AcademicExam {
+  id: string;
+  name: string;
+  examType: string;
+  gradeName: string;
+  examDate?: string;
+  createdBy?: string;
+}
+
+export async function fetchAcademicExamsApi(gradeName?: string): Promise<AcademicExam[]> {
+  try {
+    const params = new URLSearchParams();
+    if (gradeName && gradeName !== 'TODOS') params.set('gradeName', gradeName);
+    const res = await fetchWithTimeout(`${getApiBase()}/api/academic/exams?${params.toString()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json.data || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createAcademicExamApi(payload: {
+  name: string;
+  examType?: string;
+  gradeName?: string;
+  examDate?: string;
+}): Promise<any> {
+  const res = await fetchWithTimeout(`${getApiBase()}/api/academic/exams`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al crear examen');
+  return json;
+}
+
+export async function deleteAcademicExamApi(id: string): Promise<any> {
+  const res = await fetchWithTimeout(`${getApiBase()}/api/academic/exams?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al eliminar examen');
+  return json;
+}
+
 
 
 
