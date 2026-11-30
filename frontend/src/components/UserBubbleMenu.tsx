@@ -7,27 +7,22 @@ import { updateUserPasswordApi } from '../lib/api';
 import {
   Settings,
   LogOut,
-  User as UserIcon,
-  Phone,
-  Mail,
-  ShieldCheck,
   CheckCircle2,
   X,
   ChevronDown,
-  Lock,
   IdCard,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { StudentCardModal } from './StudentCardModal';
 
 export const UserBubbleMenu: React.FC = () => {
   const router = useRouter();
-  const { currentUser, logout, updateUserProfile, currentRole, switchRole, availableRoles } = useWhitman();
+  const { currentUser, logout, updateUserProfile, currentRole, switchRole } = useWhitman();
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [showCardModal, setShowCardModal] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Formulario de edición de perfil
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [parentPhone, setParentPhone] = useState('');
@@ -35,7 +30,6 @@ export const UserBubbleMenu: React.FC = () => {
 
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Cargar datos actuales cuando se abre el modal
   useEffect(() => {
     if (currentUser) {
       setPhone(currentUser.phone || '');
@@ -44,7 +38,6 @@ export const UserBubbleMenu: React.FC = () => {
     }
   }, [currentUser, modalOpen]);
 
-  // Cerrar el menú si se hace clic fuera
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -55,7 +48,6 @@ export const UserBubbleMenu: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Escuchar evento de toggle desde la barra de navegación inferior móvil (estilo Instagram)
   useEffect(() => {
     const handleToggleMenu = () => {
       setMenuOpen((prev) => !prev);
@@ -110,65 +102,80 @@ export const UserBubbleMenu: React.FC = () => {
   const roleDisplay = currentUser.hierarchyTitle
     ? currentUser.hierarchyTitle
     : currentUser.role === 'ALUMNO'
-    ? 'Alumno Whitman'
+    ? 'Alumno'
     : currentUser.role === 'PADRE'
-    ? 'Padre de Familia'
-    : 'Profesor';
+    ? 'Familia'
+    : 'Docente';
+
+  const inputClass =
+    'w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-burgundy-900 focus:ring-2 focus:ring-burgundy-100 text-base sm:text-sm text-slate-900 outline-none transition';
 
   return (
     <>
-      {/* 1. BURBUJA DEL USUARIO (Arriba a la derecha) */}
       <div className="relative z-40" ref={menuRef}>
         <button
+          type="button"
           onClick={() => setMenuOpen(!menuOpen)}
-          className="flex items-center gap-2.5 bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 hover:from-burgundy-900 hover:to-burgundy-800 text-white pl-2 pr-3.5 py-1.5 rounded-full border-2 border-lionGold-400 shadow-lg transition active:scale-95 group"
-          title="Menú de Usuario"
+          className="min-h-11 flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-900 pl-1.5 pr-3 py-1.5 rounded-full border border-slate-200 transition active:scale-95"
+          aria-expanded={menuOpen}
+          aria-label="Menú de usuario"
         >
-          {/* Círculo Avatar con Borde Dorado */}
-          <div className="w-8 h-8 rounded-full bg-lionGold-500 text-burgundy-950 font-black flex items-center justify-center text-sm shrink-0 shadow border border-lionGold-200">
-            {currentUser.role === 'PADRE' ? '👨‍👩‍👦' : avatarInitial}
+          <div className="w-8 h-8 rounded-full bg-burgundy-900 text-white font-bold flex items-center justify-center text-sm shrink-0">
+            {avatarInitial}
           </div>
 
-          {/* Nombre y Flecha */}
-          <div className="hidden sm:block text-left max-w-[140px]">
-            <p className="text-xs font-bold text-white truncate leading-tight">
-              {currentUser.name}
-            </p>
-            <span className="text-[10px] text-lionGold-300 font-bold block truncate leading-tight">
-              {roleDisplay}
-            </span>
-          </div>
+          <span className="hidden sm:block text-sm font-bold text-slate-900 truncate max-w-[140px]">
+            {currentUser.name}
+          </span>
 
           <ChevronDown
-            className={`w-4 h-4 text-lionGold-400 transition-transform ${
+            className={`w-4 h-4 text-slate-500 transition-transform ${
               menuOpen ? 'rotate-180' : ''
             }`}
           />
         </button>
 
-        {/* 2. MENÚ DESPLEGABLE DE LA BURBUJA */}
         {menuOpen && (
-          <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150 z-50">
-            {/* Cabecera del Menú */}
-            <div className="bg-gradient-to-r from-burgundy-950 to-burgundy-900 p-4 text-white">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-lionGold-500 text-burgundy-950 font-black flex items-center justify-center text-lg shadow border-2 border-lionGold-300 shrink-0">
-                  {currentUser.role === 'PADRE' ? '👨‍👩‍👦' : avatarInitial}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-black truncate">{currentUser.name}</p>
-                  <p className="text-[11px] text-lionGold-300 font-mono">DNI: {currentUser.dni}</p>
-                  <span className="inline-block mt-0.5 bg-burgundy-800 text-[10px] text-burgundy-100 font-semibold px-2 py-0.5 rounded border border-burgundy-700">
-                    {roleDisplay}
-                  </span>
-                </div>
-              </div>
+          <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50">
+            {/* Usuario actual */}
+            <div className="px-4 py-3.5 border-b border-slate-100">
+              <p className="text-sm font-bold text-slate-900 truncate">{currentUser.name}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{roleDisplay}</p>
             </div>
 
-            {/* Selector de Rol / Modo de Cuenta (Multi-Rol) */}
-            <div className="p-2 border-b border-slate-100 bg-slate-50/70 space-y-1">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2 py-0.5">
-                Cambiar Modo de Cuenta
+            {/* Acciones principales */}
+            <div className="p-2 space-y-1">
+              {(currentRole === 'ALUMNO' || currentUser.role === 'ALUMNO') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowCardModal(true);
+                  }}
+                  className="w-full min-h-12 flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 transition"
+                >
+                  <IdCard className="w-5 h-5 text-burgundy-900 shrink-0" />
+                  <span>Mi carnet</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setModalOpen(true);
+                }}
+                className="w-full min-h-12 flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 transition"
+              >
+                <Settings className="w-5 h-5 text-slate-600 shrink-0" />
+                <span>Mi perfil</span>
+              </button>
+            </div>
+
+            {/* Cambio de rol */}
+            <div className="p-2 border-t border-slate-100 space-y-1">
+              <p className="text-xs font-semibold text-slate-500 px-3.5 py-1">
+                Cambiar rol
               </p>
               {(['DOCENTE', 'PADRE', 'ALUMNO'] as const)
                 .filter((r) => r !== currentRole)
@@ -180,216 +187,143 @@ export const UserBubbleMenu: React.FC = () => {
                       setMenuOpen(false);
                       const res = await switchRole(r);
                       if (!res.success) {
-                        router.push(`/login`);
+                        router.push('/login');
                       }
                     }}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-white hover:text-burgundy-900 border border-transparent hover:border-slate-200 transition text-xs font-bold"
+                    className="w-full min-h-11 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 hover:text-burgundy-900 transition"
                   >
-                    <span className="flex items-center gap-1.5">
-                      <span>{r === 'PADRE' ? '👨‍👩‍👦' : r === 'DOCENTE' ? '👨‍🏫' : '🎒'}</span>
-                      <span>{r === 'PADRE' ? 'Modo Padre' : r === 'DOCENTE' ? 'Modo Docente' : 'Modo Alumno'}</span>
-                    </span>
-                    <span className="text-[10px] text-burgundy-900 font-semibold bg-burgundy-50 px-1.5 py-0.5 rounded">
-                      Cambiar
+                    <ArrowLeftRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span>
+                      {r === 'PADRE' ? 'Modo familia' : r === 'DOCENTE' ? 'Modo docente' : 'Modo alumno'}
                     </span>
                   </button>
                 ))}
             </div>
 
-            {/* Opciones del Menú */}
-            <div className="p-2 space-y-1 text-xs font-semibold">
-              {(currentRole === 'ALUMNO' || currentUser.role === 'ALUMNO') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setShowCardModal(true);
-                  }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-700 hover:bg-lionGold-50 hover:text-burgundy-950 transition cursor-pointer"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-lionGold-100 text-burgundy-950 flex items-center justify-center">
-                    <IdCard className="w-4 h-4 text-burgundy-900" />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-bold text-slate-800">Mi Carnet Digital</p>
-                    <p className="text-[10px] text-slate-400">Ver carnet oficial y código QR</p>
-                  </div>
-                </button>
-              )}
-
+            {/* Cerrar sesión */}
+            <div className="p-2 border-t border-slate-100">
               <button
-                onClick={() => {
-                  setMenuOpen(false);
-                  setModalOpen(true);
-                }}
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 hover:text-burgundy-950 transition"
-              >
-                <div className="w-7 h-7 rounded-lg bg-burgundy-100 text-burgundy-800 flex items-center justify-center">
-                  <Settings className="w-4 h-4 text-burgundy-800" />
-                </div>
-                <div className="text-left">
-                  <p className="font-bold text-slate-800">Configurar perfil</p>
-                  <p className="text-[10px] text-slate-400">Teléfono, correo y datos</p>
-                </div>
-              </button>
-
-              <div className="my-1 border-t border-slate-100" />
-
-              <button
+                type="button"
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 transition"
+                className="w-full min-h-12 flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-rose-700 hover:bg-rose-50 transition"
               >
-                <div className="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
-                  <LogOut className="w-4 h-4 text-rose-700" />
-                </div>
-                <div className="text-left">
-                  <p className="font-bold text-rose-700">Cerrar sesión</p>
-                  <p className="text-[10px] text-rose-400">Salir de la plataforma segura</p>
-                </div>
+                <LogOut className="w-5 h-5 text-rose-600 shrink-0" />
+                <span>Cerrar sesión</span>
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* 3. MODAL: CONFIGURAR PERFIL */}
+      {/* Modal: Mi perfil (bottom-sheet en móvil) */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            
-            {/* Cabecera del Modal */}
-            <div className="bg-gradient-to-r from-burgundy-950 to-burgundy-900 text-white p-5 flex items-center justify-between border-b border-lionGold-500/40">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-burgundy-900 rounded-xl border border-lionGold-400/40">
-                  <UserIcon className="w-5 h-5 text-lionGold-400" />
-                </div>
-                <div>
-                  <h3 className="font-black font-serif text-base text-white">Configurar Perfil</h3>
-                  <p className="text-[11px] text-burgundy-200">Actualiza tus canales de contacto</p>
-                </div>
-              </div>
-
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white">
+              <h3 className="text-lg font-black text-slate-900">Mi perfil</h3>
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 text-burgundy-200 hover:text-white hover:bg-burgundy-800 rounded-lg transition"
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 transition"
+                aria-label="Cerrar"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Formulario */}
-            <form onSubmit={handleSaveProfile} className="p-6 space-y-4">
-              
+            <form onSubmit={handleSaveProfile} className="p-5 space-y-4">
               {savedSuccess && (
-                <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>¡Cambios guardados correctamente en tu perfil!</span>
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <span>Cambios guardados.</span>
                 </div>
               )}
 
-              {/* DNI (Solo lectura para seguridad) */}
               <div>
-                <label className="block text-[11px] font-black text-slate-500 uppercase mb-1">
-                  DNI (Identificador Único)
+                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                  DNI
                 </label>
-                <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-700 font-mono font-bold text-xs">
-                  <Lock className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{currentUser.dni}</span>
-                  <span className="text-[10px] text-slate-400 ml-auto font-sans font-normal">(No editable por seguridad)</span>
+                <div className="bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-3 text-slate-700 font-mono font-bold text-sm">
+                  {currentUser.dni}
                 </div>
               </div>
 
-              {/* Teléfono Personal */}
               <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase mb-1 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-burgundy-800" />
-                  <span>Teléfono Móvil / WhatsApp</span>
+                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                  Teléfono
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Ej: 987654321"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-burgundy-800 focus:ring-2 focus:ring-burgundy-100 text-xs font-semibold text-slate-900 outline-none transition"
+                  placeholder="987 654 321"
+                  className={inputClass}
                 />
               </div>
 
-              {/* Correo Electrónico */}
               <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase mb-1 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-burgundy-800" />
-                  <span>Correo Electrónico</span>
+                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                  Correo
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="correo@ejemplo.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-burgundy-800 focus:ring-2 focus:ring-burgundy-100 text-xs font-semibold text-slate-900 outline-none transition"
+                  className={inputClass}
                 />
               </div>
 
-              {/* Teléfono de Apoderado si es Alumno */}
               {currentUser.role === 'ALUMNO' && (
                 <div>
-                  <label className="block text-[11px] font-black text-slate-700 uppercase mb-1 flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Teléfono del Padre / Apoderado</span>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Teléfono del apoderado
                   </label>
                   <input
-                    type="text"
+                    type="tel"
                     value={parentPhone}
                     onChange={(e) => setParentPhone(e.target.value)}
-                    placeholder="Ej: 981122334"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-burgundy-800 focus:ring-2 focus:ring-burgundy-100 text-xs font-semibold text-slate-900 outline-none transition"
+                    placeholder="981 122 334"
+                    className={inputClass}
                   />
                 </div>
               )}
 
-              {/* Cambiar Contraseña (Solo Alumnos y Docentes) */}
               {currentUser.role !== 'PADRE' && (
-                <div className="pt-2 border-t border-slate-100">
-                  <label className="block text-[11px] font-black text-slate-700 uppercase mb-1 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-burgundy-800" />
-                    <span>Actualizar Contraseña de Acceso</span>
+                <div className="pt-2 border-t border-slate-200">
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Nueva contraseña
                   </label>
                   <input
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Escribe una nueva contraseña (mínimo 4 caracteres)"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-burgundy-800 focus:ring-2 focus:ring-burgundy-100 text-xs font-mono text-slate-900 outline-none transition"
+                    placeholder="Déjalo vacío para no cambiarla"
+                    className={`${inputClass} font-mono`}
                   />
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    Déjalo en blanco si deseas mantener tu contraseña actual.
-                  </p>
                 </div>
               )}
 
-              {/* Botones de acción */}
-              <div className="pt-3 flex items-center justify-end gap-2.5">
+              <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+                  className="w-full sm:w-auto min-h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl text-xs font-black bg-burgundy-900 hover:bg-burgundy-950 text-white shadow-md transition active:scale-95"
+                  className="w-full sm:w-auto min-h-11 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-5 py-3 text-sm transition"
                 >
-                  Guardar Cambios
+                  Guardar
                 </button>
               </div>
-
             </form>
-
           </div>
         </div>
       )}
 
-      {/* Modal Carnet Oficial del Alumno */}
       {showCardModal && (
         <StudentCardModal
           student={currentUser}
@@ -399,4 +333,3 @@ export const UserBubbleMenu: React.FC = () => {
     </>
   );
 };
-

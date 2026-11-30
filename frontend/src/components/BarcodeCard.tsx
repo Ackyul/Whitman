@@ -42,51 +42,49 @@ export const BarcodeCard: React.FC<BarcodeCardProps> = ({ user, onPrint }) => {
   const barcodeBars = generateBarcodeLines(user.dni);
 
   return (
-    <div className="bg-white rounded-3xl p-6 shadow-xl border-2 border-slate-200 max-w-sm mx-auto flex flex-col justify-between space-y-5 print:shadow-none print:border-slate-800">
-      
-      {/* Cabecera del Carnet */}
-      <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 p-4 rounded-2xl text-white flex items-center justify-between border border-lionGold-400/40">
-        <div className="flex items-center gap-2.5">
+    <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 max-w-sm mx-auto flex flex-col justify-between space-y-4 print:border-slate-800">
+      {/* Cabecera del carnet */}
+      <div className="bg-burgundy-900 p-3.5 rounded-xl text-white flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <WhitmanLionMascot size="sm" />
-          <div>
-            <h4 className="font-serif font-black tracking-wider text-xs uppercase leading-tight">
-              COLEGIO & ACADEMIA WHITMAN
+          <div className="min-w-0">
+            <h4 className="font-serif font-black text-sm leading-tight truncate">
+              WHITMAN
             </h4>
-            <span className="text-[9px] text-lionGold-300 font-bold uppercase tracking-wider">
-              {user.level === 'ACADEMIA' ? 'CICLO PREUNIVERSITARIO' : 'NIVEL SECUNDARIA'}
+            <span className="text-xs text-lionGold-300 font-medium block truncate">
+              {user.level === 'ACADEMIA' ? 'Academia' : 'Secundaria'}
             </span>
           </div>
         </div>
-        <span className="bg-lionGold-500 text-burgundy-950 text-[10px] font-black px-2 py-0.5 rounded font-mono">
+        <span className="bg-lionGold-500 text-burgundy-950 text-xs font-black px-2 py-0.5 rounded-md font-mono shrink-0">
           2026
         </span>
       </div>
 
-      {/* Foto y Datos del Estudiante */}
-      <div className="flex items-center gap-4 px-1">
-        <div className="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 border-2 border-burgundy-800 shrink-0 shadow-sm">
+      {/* Foto y datos del estudiante */}
+      <div className="flex items-center gap-3.5">
+        <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
           <img
             src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}
             alt={user.name}
             className="w-full h-full object-cover"
           />
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] text-slate-400 uppercase font-black">Estudiante Titular</p>
-          <h3 className="text-sm font-black text-slate-900 leading-snug truncate">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <h3 className="text-sm font-bold text-slate-900 leading-snug truncate">
             {user.name}
           </h3>
-          <p className="text-xs font-bold text-burgundy-800 truncate mt-0.5">
+          <p className="text-xs font-semibold text-burgundy-800 truncate">
             {user.gradeOrClass}
           </p>
-          <p className="text-[11px] font-mono font-bold text-slate-500 mt-0.5">
-            CÓD: <span className="text-slate-800">{user.studentCode || 'WHT-2026'}</span>
+          <p className="text-xs font-mono text-slate-500">
+            {user.studentCode || 'WHT-2026'}
           </p>
         </div>
       </div>
 
-      {/* CÓDIGO DE BARRAS FÍSICO PARA PISTOLA LECTORA */}
-      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-1">
+      {/* Código de barras para garita */}
+      <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center space-y-1.5">
         <div className="flex items-center justify-center h-14 overflow-hidden px-2 bg-white border border-slate-200 rounded-lg">
           {barcodeBars.map((bar, i) => (
             <div
@@ -96,26 +94,26 @@ export const BarcodeCard: React.FC<BarcodeCardProps> = ({ user, onPrint }) => {
             />
           ))}
         </div>
-        <p className="text-sm font-mono font-black tracking-[0.25em] text-slate-800 pt-1">
+        <p className="text-sm font-mono font-bold tracking-widest text-slate-900">
           * {user.dni} *
-        </p>
-        <p className="text-[9px] text-slate-400 uppercase font-semibold">
-          Código de barras para pistola lectora en portería
         </p>
       </div>
 
-      {/* Footer del Carnet */}
-      <div className="pt-2 border-t border-slate-100 text-[10px] text-slate-400 flex items-center justify-between">
-        <span>Apoderado DNI: {user.parentDni || '—'}</span>
-        <span className="font-bold text-burgundy-800">Leones Whitman 🦁</span>
-      </div>
+      {/* Footer */}
+      {user.parentDni && (
+        <div className="pt-2 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+          <span>Apoderado: {user.parentDni}</span>
+          <span className="font-semibold text-slate-700">Whitman</span>
+        </div>
+      )}
 
       {onPrint && (
         <button
+          type="button"
           onClick={onPrint}
-          className="w-full bg-burgundy-800 hover:bg-burgundy-900 text-white font-bold py-2 rounded-xl text-xs transition print:hidden"
+          className="w-full bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm transition print:hidden cursor-pointer"
         >
-          Imprimir Carnet Físico
+          Imprimir carnet
         </button>
       )}
     </div>

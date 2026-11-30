@@ -3,12 +3,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useWhitman } from '../../context/WhitmanContext';
-import { markAttendance, updateAttendanceStatus, fetchAttendanceScheduleApi } from '../../lib/api';
+import {
+  markAttendance,
+  updateAttendanceStatus,
+  fetchAttendanceScheduleApi,
+} from '../../lib/api';
 import { soundFX } from '../../lib/soundFX';
 import {
   ScanLine,
   CheckCircle2,
-  Clock,
   AlertCircle,
   Maximize2,
   Lock,
@@ -18,7 +21,7 @@ import {
   LogOut,
   Search,
   Printer,
-  Check,
+  X,
 } from 'lucide-react';
 
 export default function GaritaTotemRoute() {
@@ -89,7 +92,12 @@ export default function GaritaTotemRoute() {
       const isInputFocused = activeEl === inputRef.current;
       const isManualSearchFocused = activeEl === manualInputRef.current;
 
-      if (isManualSearchFocused || (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && !isInputFocused)) {
+      if (
+        isManualSearchFocused ||
+        (activeEl &&
+          (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') &&
+          !isInputFocused)
+      ) {
         return;
       }
 
@@ -237,11 +245,7 @@ export default function GaritaTotemRoute() {
     if (!justifyingRecord) return;
     setSavingJustification(true);
     try {
-      await updateAttendanceStatus(
-        justifyingRecord.id,
-        'JUSTIFICADO',
-        justificationReason
-      );
+      await updateAttendanceStatus(justifyingRecord.id, 'JUSTIFICADO', justificationReason);
       setJustifyingRecord(null);
       refreshData();
     } catch (err: any) {
@@ -277,100 +281,98 @@ export default function GaritaTotemRoute() {
         .slice(0, 5)
     : [];
 
+  const statusText = (status: string) =>
+    status === 'PRESENTE' ? 'Puntual' : status === 'TARDANZA' ? 'Tardanza' : 'Justificado';
+
+  const statusClass = (status: string) =>
+    status === 'PRESENTE'
+      ? 'bg-emerald-100 text-emerald-900'
+      : status === 'TARDANZA'
+      ? 'bg-amber-100 text-amber-900'
+      : 'bg-blue-100 text-blue-900';
+
   if (!isAuthorized) {
     return (
-      <div className="max-w-md mx-auto py-16 text-center space-y-5">
-        <div className="w-16 h-16 rounded-2xl bg-rose-100 text-rose-800 flex items-center justify-center mx-auto border border-rose-200">
+      <div className="max-w-md mx-auto py-12 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-800 flex items-center justify-center mx-auto border border-rose-200">
           <Lock className="w-8 h-8 text-rose-700" />
         </div>
-        <h2 className="text-xl font-black text-slate-900">
-          Acceso Restringido a Garita
-        </h2>
-        <p className="text-sm text-slate-600">
-          Este módulo es de uso exclusivo para el Jefe de Normas y Disciplina o Dirección.
-        </p>
+        <div className="space-y-1">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+            Acceso restringido
+          </h1>
+          <p className="text-sm text-slate-600">
+            Solo disponible para Normas y Disciplina o Dirección.
+          </p>
+        </div>
         <Link
           href="/login"
-          className="inline-flex items-center gap-2 bg-burgundy-900 hover:bg-burgundy-950 text-white font-bold py-2.5 px-5 rounded-xl transition text-sm"
+          className="inline-flex min-h-11 items-center gap-2 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-5 py-3 rounded-xl transition text-sm"
         >
-          <ShieldCheck className="w-4 h-4 text-lionGold-400" />
-          <span>Iniciar Sesión</span>
+          <ShieldCheck className="w-4 h-4" />
+          <span>Iniciar sesión</span>
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5 max-w-6xl mx-auto">
-      {/* Barra Superior Simple */}
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 text-xs font-bold text-burgundy-900 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs hover:bg-slate-50 transition"
-        >
-          <ArrowLeft className="w-4 h-4 text-burgundy-800" />
-          <span>Dashboard</span>
-        </Link>
+    <div className="space-y-4 max-w-6xl mx-auto">
+      {/* Cabecera simple */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/dashboard"
+            aria-label="Volver al inicio"
+            className="min-h-11 min-w-11 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">Garita</h1>
+        </div>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setShowPrintModal(true)}
-            className="px-3.5 py-1.5 bg-burgundy-900 hover:bg-burgundy-850 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+            className="min-h-11 px-4 py-2.5 bg-burgundy-900 hover:bg-burgundy-800 text-white rounded-xl text-sm font-bold transition flex items-center gap-2"
           >
-            <Printer className="w-3.5 h-3.5 text-lionGold-400" />
-            <span>Imprimir Parte Diario</span>
+            <Printer className="w-4 h-4" />
+            <span>Parte diario</span>
           </button>
 
           <button
+            type="button"
             onClick={toggleFullScreen}
-            className="p-1.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 text-xs font-bold transition shadow-xs"
-            title="Pantalla Completa"
+            className="min-h-11 min-w-11 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition"
+            title="Pantalla completa"
+            aria-label="Pantalla completa"
           >
-            <Maximize2 className="w-4 h-4 text-burgundy-800" />
+            <Maximize2 className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Resumen Simple de Asistencia de Hoy */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold text-slate-500 uppercase block">Ingresos Hoy</span>
-          <span className="text-2xl font-black text-slate-900">{totalIngresos}</span>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold text-emerald-700 uppercase block">Puntuales</span>
-          <span className="text-2xl font-black text-emerald-800">{totalPuntuales}</span>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold text-amber-700 uppercase block">Tardanzas</span>
-          <span className="text-2xl font-black text-amber-800">{totalTardanzas}</span>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold text-slate-500 uppercase block">Salidas</span>
-          <span className="text-2xl font-black text-slate-900">{totalSalidas}</span>
-        </div>
-      </div>
-
-      {/* Área Central: Terminal y Confirmación */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Terminal de Escaneo */}
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
-          {/* Selector de Entrada / Salida */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
+      {/* PANTALLA DE ESCANEO ENORME Y SIMPLE */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Terminal de escaneo (7 columnas en desktop) */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-5">
+          {/* Selector gigante Entrada / Salida */}
+          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl">
             <button
               type="button"
               onClick={() => {
                 setScanMode('INGRESO');
                 inputRef.current?.focus();
               }}
-              className={`py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
+              className={`min-h-14 rounded-xl font-black text-base sm:text-lg flex items-center justify-center gap-2 transition ${
                 scanMode === 'INGRESO'
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-emerald-600 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <LogIn className="w-4 h-4" />
-              <span>🟢 Entrada</span>
+              <LogIn className="w-5 h-5" />
+              <span>Entrada</span>
             </button>
 
             <button
@@ -379,36 +381,39 @@ export default function GaritaTotemRoute() {
                 setScanMode('SALIDA');
                 inputRef.current?.focus();
               }}
-              className={`py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
+              className={`min-h-14 rounded-xl font-black text-base sm:text-lg flex items-center justify-center gap-2 transition ${
                 scanMode === 'SALIDA'
-                  ? 'bg-amber-600 text-white shadow-sm'
+                  ? 'bg-amber-600 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <LogOut className="w-4 h-4" />
-              <span>🟠 Salida</span>
+              <LogOut className="w-5 h-5" />
+              <span>Salida</span>
             </button>
           </div>
 
-          {/* Cuadro Principal de Escaneo */}
-          <div className="relative">
+          {/* Input enorme de escaneo */}
+          <div className="flex flex-col sm:flex-row gap-2.5">
             <input
               ref={inputRef}
               type="text"
-              placeholder={scanMode === 'INGRESO' ? 'Escanear carnet o escribir DNI...' : 'Marcar salida con carnet o DNI...'}
+              placeholder={
+                scanMode === 'INGRESO' ? 'Escanear carnet o DNI' : 'Escanear salida o DNI'
+              }
               value={dniScan}
               onChange={(e) => setDniScan(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && processScan(dniScan)}
-              className={`w-full pl-4 pr-28 py-4 text-xl font-mono font-bold text-slate-900 border-2 rounded-2xl focus:outline-none shadow-xs ${
+              className={`flex-1 px-4 py-5 sm:py-6 text-2xl sm:text-3xl font-mono font-black text-slate-900 border-2 rounded-2xl focus:outline-none ${
                 scanMode === 'INGRESO'
                   ? 'border-emerald-500 focus:ring-2 focus:ring-emerald-200'
                   : 'border-amber-500 focus:ring-2 focus:ring-amber-200'
               }`}
             />
             <button
+              type="button"
               onClick={() => processScan(dniScan)}
               disabled={loading}
-              className={`absolute right-2 top-2 bottom-2 text-white font-bold px-4 rounded-xl text-xs transition disabled:opacity-50 ${
+              className={`min-h-14 px-6 rounded-2xl text-base font-black text-white transition disabled:opacity-50 shrink-0 ${
                 scanMode === 'INGRESO'
                   ? 'bg-emerald-600 hover:bg-emerald-700'
                   : 'bg-amber-600 hover:bg-amber-700'
@@ -418,71 +423,80 @@ export default function GaritaTotemRoute() {
             </button>
           </div>
 
-          {/* Búsqueda Manual Rápida para Alumnos sin Carnet */}
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <label className="text-xs font-bold text-slate-600">
-              ¿Alumno sin carnet? Buscar por nombre o DNI:
-            </label>
+          {/* Búsqueda manual rápida (sin carnet) */}
+          <div className="pt-3 border-t border-slate-100 space-y-2.5">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 ref={manualInputRef}
                 type="text"
-                placeholder="Escribe el nombre del alumno..."
+                placeholder="Buscar alumno sin carnet por nombre o DNI"
                 value={manualSearch}
                 onChange={(e) => setManualSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:border-burgundy-700 bg-slate-50"
+                className="w-full pl-10 pr-10 py-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:border-burgundy-700"
               />
+              {manualSearch && (
+                <button
+                  type="button"
+                  onClick={() => setManualSearch('')}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-9 min-w-9 flex items-center justify-center text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             {manualFilteredStudents.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-1.5 space-y-1">
+              <ul className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
                 {manualFilteredStudents.map((st) => (
-                  <div
+                  <li
                     key={st.id}
-                    className="p-2 rounded-xl hover:bg-slate-50 flex items-center justify-between gap-2 border border-slate-100"
+                    className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                   >
                     <div>
-                      <p className="text-xs font-bold text-slate-900">{st.name}</p>
-                      <p className="text-xs text-slate-400 font-mono">DNI: {st.dni} • {st.gradeOrClass}</p>
+                      <p className="text-sm font-bold text-slate-900">{st.name}</p>
+                      <p className="text-xs text-slate-500 font-mono">
+                        DNI {st.dni} · {st.gradeOrClass}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => processScan(st.dni, 'INGRESO')}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-2.5 py-1 rounded-lg"
+                        className="flex-1 sm:flex-none min-h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
                       >
                         Entrada
                       </button>
                       <button
                         type="button"
                         onClick={() => processScan(st.dni, 'SALIDA')}
-                        className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-2.5 py-1 rounded-lg"
+                        className="flex-1 sm:flex-none min-h-11 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm"
                       >
                         Salida
                       </button>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         </div>
 
-        {/* Tarjeta de Confirmación Gigante */}
-        <div className="flex flex-col">
+        {/* Confirmación gigante (5 columnas en desktop) */}
+        <div className="lg:col-span-5 flex flex-col">
           {lastScanResult ? (
             <div
-              className={`h-full min-h-[300px] rounded-3xl p-6 border-2 shadow-sm flex flex-col items-center justify-center text-center space-y-4 animate-in zoom-in-95 duration-100 ${
+              className={`h-full min-h-[260px] rounded-2xl p-6 border-2 flex flex-col items-center justify-center text-center space-y-4 ${
                 lastScanResult.scanMode === 'SALIDA'
-                  ? 'bg-amber-50/80 border-amber-300 text-amber-950'
+                  ? 'bg-amber-50 border-amber-300 text-amber-950'
                   : lastScanResult.record.status === 'PRESENTE'
-                  ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
-                  : 'bg-amber-50/80 border-amber-300 text-amber-950'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-amber-50 border-amber-300 text-amber-950'
               }`}
             >
               <div
-                className={`w-20 h-20 rounded-full flex items-center justify-center shadow text-white ${
+                className={`w-20 h-20 rounded-full flex items-center justify-center text-white ${
                   lastScanResult.scanMode === 'SALIDA'
                     ? 'bg-amber-500'
                     : lastScanResult.record.status === 'PRESENTE'
@@ -493,9 +507,9 @@ export default function GaritaTotemRoute() {
                 <CheckCircle2 className="w-12 h-12 stroke-[2.5]" />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <span
-                  className={`font-black text-xs px-4 py-1 rounded-full uppercase text-white shadow-xs ${
+                  className={`inline-block font-bold text-sm px-4 py-1 rounded-full text-white ${
                     lastScanResult.scanMode === 'SALIDA'
                       ? 'bg-amber-600'
                       : lastScanResult.record.status === 'PRESENTE'
@@ -504,102 +518,159 @@ export default function GaritaTotemRoute() {
                   }`}
                 >
                   {lastScanResult.scanMode === 'SALIDA'
-                    ? '✓ Salida Registrada'
+                    ? 'Salida registrada'
                     : lastScanResult.record.status === 'PRESENTE'
-                    ? '✓ Ingreso Puntual'
-                    : '⚠ Ingreso con Tardanza'}
+                    ? 'Ingreso puntual'
+                    : 'Ingreso con tardanza'}
                 </span>
-                <h2 className="text-2xl font-black text-slate-900 pt-1">
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 pt-1">
                   {lastScanResult.record.userName}
                 </h2>
-                <p className="text-sm font-bold text-burgundy-900">
-                  {lastScanResult.record.gradeOrClass} • DNI: {lastScanResult.record.userDni}
+                <p className="text-sm font-semibold text-slate-700">
+                  {lastScanResult.record.gradeOrClass} · DNI {lastScanResult.record.userDni}
                 </p>
               </div>
 
-              {lastScanResult.scanMode === 'INGRESO' && lastScanResult.record.status === 'TARDANZA' && (
-                <button
-                  type="button"
-                  onClick={() => handleQuickChangeToPuntual(lastScanResult.record.id)}
-                  className="text-xs font-bold bg-white text-emerald-800 border border-emerald-300 hover:bg-emerald-50 px-3 py-1 rounded-full shadow-xs"
-                >
-                  ✓ Cambiar a Puntual
-                </button>
-              )}
+              {lastScanResult.scanMode === 'INGRESO' &&
+                lastScanResult.record.status === 'TARDANZA' && (
+                  <button
+                    type="button"
+                    onClick={() => handleQuickChangeToPuntual(lastScanResult.record.id)}
+                    className="min-h-11 px-4 rounded-xl bg-white text-emerald-900 border border-emerald-300 hover:bg-emerald-50 text-sm font-bold transition"
+                  >
+                    Cambiar a puntual
+                  </button>
+                )}
             </div>
           ) : errorMessage ? (
-            <div className="h-full min-h-[300px] rounded-3xl p-6 border-2 border-rose-300 bg-rose-50 text-rose-950 flex flex-col items-center justify-center text-center space-y-3">
-              <div className="w-16 h-16 rounded-full bg-rose-500 text-white flex items-center justify-center shadow">
+            <div className="h-full min-h-[260px] rounded-2xl p-6 border-2 border-rose-300 bg-rose-50 text-rose-950 flex flex-col items-center justify-center text-center space-y-3">
+              <div className="w-16 h-16 rounded-full bg-rose-500 text-white flex items-center justify-center">
                 <AlertCircle className="w-10 h-10 stroke-[2.5]" />
               </div>
-              <h3 className="text-xl font-black text-rose-900">No se pudo registrar</h3>
-              <p className="text-xs text-rose-700">{errorMessage}</p>
+              <h2 className="text-xl font-black text-rose-900">No se pudo registrar</h2>
+              <p className="text-sm text-rose-800">{errorMessage}</p>
             </div>
           ) : (
-            <div className="h-full min-h-[300px] rounded-3xl p-8 border-2 border-dashed border-slate-200 bg-white flex flex-col items-center justify-center text-center space-y-2">
-              <ScanLine className="w-12 h-12 text-slate-300 animate-pulse" />
-              <h3 className="text-lg font-bold text-slate-700">Listo para escanear</h3>
-              <p className="text-xs text-slate-400">
-                Pasa el carnet por el lector o escribe el DNI para marcar {scanMode === 'INGRESO' ? 'entrada' : 'salida'}.
+            <div className="h-full min-h-[260px] rounded-2xl p-6 border-2 border-dashed border-slate-200 bg-white flex flex-col items-center justify-center text-center space-y-2">
+              <ScanLine className="w-12 h-12 text-slate-300" />
+              <h2 className="text-lg font-bold text-slate-800">Listo para escanear</h2>
+              <p className="text-sm text-slate-500">
+                Modo {scanMode === 'INGRESO' ? 'entrada' : 'salida'} (F2 para cambiar)
               </p>
             </div>
           )}
         </div>
       </div>
 
-      {/* Tabla Rápida de Registros de Hoy */}
+      {/* Resumen compacto de hoy */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <span className="text-xs text-slate-500 block">Ingresos hoy</span>
+          <span className="text-2xl font-black text-slate-900">{totalIngresos}</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <span className="text-xs text-slate-500 block">Puntuales</span>
+          <span className="text-2xl font-black text-emerald-700">{totalPuntuales}</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <span className="text-xs text-slate-500 block">Tardanzas</span>
+          <span className="text-2xl font-black text-amber-700">{totalTardanzas}</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <span className="text-xs text-slate-500 block">Salidas</span>
+          <span className="text-2xl font-black text-slate-900">{totalSalidas}</span>
+        </div>
+      </div>
+
+      {/* Últimos registros de hoy */}
       {todayAttendance.length > 0 && (
-        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h3 className="text-sm font-bold text-slate-800">
-              Registros de Hoy ({todayAttendance.length})
-            </h3>
-            <button
-              onClick={() => setShowPrintModal(true)}
-              className="text-xs font-bold text-burgundy-900 hover:underline flex items-center gap-1"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Imprimir Parte</span>
-            </button>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-slate-900">
+              Registros de hoy ({todayAttendance.length})
+            </h2>
           </div>
 
-          <div className="max-h-64 overflow-y-auto border border-slate-100 rounded-xl">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
+          {/* Móvil: tarjetas */}
+          <ul className="md:hidden divide-y divide-slate-100">
+            {todayAttendance.slice(0, 15).map((att) => (
+              <li key={att.id} className="py-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{att.userName}</p>
+                    <p className="text-xs text-slate-500">
+                      {att.gradeOrClass} · <span className="font-mono">{att.time || '—'}</span>
+                    </p>
+                  </div>
+                  <span
+                    className={`font-bold px-2.5 py-1 rounded-full text-xs ${statusClass(
+                      att.status
+                    )}`}
+                  >
+                    {statusText(att.status)}
+                  </span>
+                </div>
+
+                {att.status !== 'JUSTIFICADO' && (
+                  <div className="flex items-center gap-2">
+                    {att.status === 'TARDANZA' && (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickChangeToPuntual(att.id)}
+                        className="flex-1 min-h-11 px-3 rounded-xl text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100"
+                      >
+                        Puntual
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setJustifyingRecord(att)}
+                      className="flex-1 min-h-11 px-3 rounded-xl text-sm font-bold text-slate-800 bg-slate-100 hover:bg-slate-200"
+                    >
+                      Justificar
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {/* Escritorio: tabla */}
+          <div className="hidden md:block max-h-72 overflow-y-auto">
+            <table className="w-full text-left text-sm text-slate-600">
+              <thead className="bg-white text-xs font-bold text-slate-500 border-b border-slate-200 sticky top-0">
                 <tr>
-                  <th className="py-2 px-3">Hora</th>
-                  <th className="py-2 px-3">Alumno</th>
-                  <th className="py-2 px-3">Aula</th>
-                  <th className="py-2 px-3">Estado</th>
-                  <th className="py-2 px-3 text-right">Acción</th>
+                  <th className="py-2.5 px-3">Hora</th>
+                  <th className="py-2.5 px-3">Alumno</th>
+                  <th className="py-2.5 px-3">Aula</th>
+                  <th className="py-2.5 px-3">Estado</th>
+                  <th className="py-2.5 px-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {todayAttendance.slice(0, 15).map((att) => (
                   <tr key={att.id} className="hover:bg-slate-50 transition">
-                    <td className="py-2 px-3 font-mono font-bold text-slate-700">{att.time || '—'}</td>
-                    <td className="py-2 px-3 font-semibold text-slate-900">{att.userName}</td>
-                    <td className="py-2 px-3 text-slate-500">{att.gradeOrClass}</td>
-                    <td className="py-2 px-3">
+                    <td className="py-2.5 px-3 font-mono font-bold text-slate-800">
+                      {att.time || '—'}
+                    </td>
+                    <td className="py-2.5 px-3 font-bold text-slate-900">{att.userName}</td>
+                    <td className="py-2.5 px-3 text-slate-600">{att.gradeOrClass}</td>
+                    <td className="py-2.5 px-3">
                       <span
-                        className={`font-bold px-2 py-0.5 rounded-full text-xs ${
-                          att.status === 'PRESENTE'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : att.status === 'TARDANZA'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-blue-100 text-blue-800'
-                        }`}
+                        className={`font-bold px-2.5 py-1 rounded-full text-xs ${statusClass(
+                          att.status
+                        )}`}
                       >
-                        {att.status}
+                        {statusText(att.status)}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-right">
-                      <div className="inline-flex items-center gap-1">
+                    <td className="py-2.5 px-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
                         {att.status === 'TARDANZA' && (
                           <button
                             type="button"
                             onClick={() => handleQuickChangeToPuntual(att.id)}
-                            className="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200"
+                            className="text-xs font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg"
                           >
                             Puntual
                           </button>
@@ -608,7 +679,7 @@ export default function GaritaTotemRoute() {
                           <button
                             type="button"
                             onClick={() => setJustifyingRecord(att)}
-                            className="text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded border border-blue-200"
+                            className="text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg"
                           >
                             Justificar
                           </button>
@@ -623,37 +694,51 @@ export default function GaritaTotemRoute() {
         </div>
       )}
 
-      {/* Modal Justificación */}
+      {/* Modal Justificación (bottom-sheet en móvil) */}
       {justifyingRecord && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-slate-200">
-            <h3 className="font-bold text-base text-slate-900">Justificar Asistencia</h3>
-            <p className="text-xs text-slate-600 font-semibold">{justifyingRecord.userName} ({justifyingRecord.gradeOrClass})</p>
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 space-y-4 border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-base text-slate-900">Justificar asistencia</h3>
+              <button
+                type="button"
+                onClick={() => setJustifyingRecord(null)}
+                aria-label="Cerrar"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-600 font-semibold">
+              {justifyingRecord.userName} ({justifyingRecord.gradeOrClass})
+            </p>
 
-            <form onSubmit={handleSaveJustification} className="space-y-3">
+            <form onSubmit={handleSaveJustification} className="space-y-4">
               <select
                 value={justificationReason}
                 onChange={(e) => setJustificationReason(e.target.value)}
-                className="w-full text-xs font-semibold border border-slate-300 rounded-xl px-3 py-2 bg-white"
+                className="w-full text-base sm:text-sm font-semibold border border-slate-300 rounded-xl px-3.5 py-3 bg-white"
               >
                 <option value="Motivo de salud / cita médica">Motivo de salud / cita médica</option>
-                <option value="Permiso por trámite personal o familiar">Permiso por trámite familiar</option>
+                <option value="Permiso por trámite personal o familiar">
+                  Permiso por trámite familiar
+                </option>
                 <option value="Tolerancia autorizada por Normas">Tolerancia autorizada</option>
                 <option value="Fuerza mayor / transporte">Fuerza mayor / transporte</option>
               </select>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setJustifyingRecord(null)}
-                  className="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  className="w-full sm:w-auto min-h-11 px-4 py-3 rounded-xl text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-800"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingJustification}
-                  className="bg-burgundy-900 text-white font-bold px-4 py-2 rounded-xl text-xs"
+                  className="w-full sm:w-auto min-h-11 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-4 py-3 rounded-xl text-sm disabled:opacity-50"
                 >
                   Confirmar
                 </button>
@@ -663,25 +748,28 @@ export default function GaritaTotemRoute() {
         </div>
       )}
 
-      {/* Modal Imprimible */}
+      {/* Modal Imprimible (bottom-sheet en móvil) */}
       {showPrintModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full p-6 space-y-5 my-6 border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full p-5 sm:p-6 space-y-5 border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 print:hidden">
-              <h3 className="font-bold text-sm text-slate-800">Parte Diario Oficial de Asistencia</h3>
+              <h3 className="font-bold text-base text-slate-900">Parte diario</h3>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => window.print()}
-                  className="bg-burgundy-900 text-white font-bold px-4 py-1.5 rounded-xl text-xs flex items-center gap-1.5"
+                  className="min-h-11 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2"
                 >
-                  <Printer className="w-3.5 h-3.5" />
+                  <Printer className="w-4 h-4" />
                   <span>Imprimir</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowPrintModal(false)}
-                  className="text-slate-400 hover:text-slate-700 text-sm font-bold px-2"
+                  aria-label="Cerrar"
+                  className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
                 >
-                  ✕
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
@@ -689,41 +777,55 @@ export default function GaritaTotemRoute() {
             <div className="space-y-4 text-slate-900" id="parte-diario-print">
               <div className="border-b pb-3 text-center">
                 <h1 className="text-xl font-black font-serif">I.E.P. WALT WHITMAN</h1>
-                <p className="text-xs font-bold text-slate-600">PARTE DIARIO DE ASISTENCIA Y PUNTUALIDAD</p>
-                <p className="text-xs text-slate-400">Fecha: {todayStr} • Hora: {new Date().toLocaleTimeString('es-PE')}</p>
+                <p className="text-xs font-bold text-slate-600">
+                  PARTE DIARIO DE ASISTENCIA Y PUNTUALIDAD
+                </p>
+                <p className="text-xs text-slate-500">
+                  Fecha: {todayStr} · Hora: {new Date().toLocaleTimeString('es-PE')}
+                </p>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 text-center p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                <div><strong>Total:</strong> {totalIngresos}</div>
-                <div className="text-emerald-800"><strong>Puntuales:</strong> {totalPuntuales}</div>
-                <div className="text-amber-800"><strong>Tardanzas:</strong> {totalTardanzas}</div>
-                <div className="text-blue-800"><strong>Justificados:</strong> {totalJustificados}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                <div>
+                  <strong>Total:</strong> {totalIngresos}
+                </div>
+                <div className="text-emerald-800">
+                  <strong>Puntuales:</strong> {totalPuntuales}
+                </div>
+                <div className="text-amber-800">
+                  <strong>Tardanzas:</strong> {totalTardanzas}
+                </div>
+                <div className="text-blue-800">
+                  <strong>Justificados:</strong> {totalJustificados}
+                </div>
               </div>
 
-              <table className="w-full text-left text-xs border border-slate-200">
-                <thead className="bg-slate-100 font-bold border-b">
-                  <tr>
-                    <th className="p-2">#</th>
-                    <th className="p-2">Hora</th>
-                    <th className="p-2">DNI</th>
-                    <th className="p-2">Alumno</th>
-                    <th className="p-2">Aula</th>
-                    <th className="p-2">Estado</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {todayAttendance.map((rec, i) => (
-                    <tr key={rec.id}>
-                      <td className="p-2 text-slate-400">{i + 1}</td>
-                      <td className="p-2 font-mono font-bold">{rec.time || '—'}</td>
-                      <td className="p-2 font-mono">{rec.userDni}</td>
-                      <td className="p-2 font-bold">{rec.userName}</td>
-                      <td className="p-2">{rec.gradeOrClass}</td>
-                      <td className="p-2 uppercase font-bold">{rec.status}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border border-slate-200">
+                  <thead className="bg-slate-100 font-bold border-b">
+                    <tr>
+                      <th className="p-2">#</th>
+                      <th className="p-2">Hora</th>
+                      <th className="p-2">DNI</th>
+                      <th className="p-2">Alumno</th>
+                      <th className="p-2">Aula</th>
+                      <th className="p-2">Estado</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y">
+                    {todayAttendance.map((rec, i) => (
+                      <tr key={rec.id}>
+                        <td className="p-2 text-slate-400">{i + 1}</td>
+                        <td className="p-2 font-mono font-bold">{rec.time || '—'}</td>
+                        <td className="p-2 font-mono">{rec.userDni}</td>
+                        <td className="p-2 font-bold">{rec.userName}</td>
+                        <td className="p-2">{rec.gradeOrClass}</td>
+                        <td className="p-2 uppercase font-bold">{rec.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               <div className="pt-8 grid grid-cols-2 gap-8 text-center text-xs">
                 <div>

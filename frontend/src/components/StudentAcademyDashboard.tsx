@@ -159,168 +159,147 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
   }, [selectedCourse, studentGrades]);
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto pb-8">
-      {/* ========================================================================= */}
-      {/* 1. CABECERA LIMPIA: SOLO SALUDO CON EL NOMBRE DEL ESTUDIANTE              */}
-      {/* ========================================================================= */}
-      <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-md border border-lionGold-500/30">
-        <h1 className="text-xl sm:text-2xl font-black font-serif text-white tracking-wide">
+    <div className="space-y-4 max-w-5xl mx-auto">
+      {/* Saludo del alumno */}
+      <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 text-white rounded-2xl p-5 sm:p-6 border border-lionGold-500/30">
+        <h1 className="text-xl sm:text-2xl font-black font-serif text-white">
           ¡Hola León, {currentUser.name}!
         </h1>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 2. EN EL INICIO SOLO HABRÁ LOS CURSOS                                     */}
-      {/* ========================================================================= */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h2 className="text-base sm:text-lg font-black font-serif text-slate-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-burgundy-900" />
-              <span>Mis Cursos Registrados</span>
-            </h2>
-            <p className="text-xs text-slate-500">
-              Asignaturas oficiales para {cycleName}. Haz clic en un curso para ver sus sesiones, temas y notas.
-            </p>
-          </div>
-          <span className="text-xs font-bold font-mono bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">
-            {displayCourses.length} materias
+      {/* Lista de cursos */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-burgundy-900 shrink-0" />
+            <span>Mis cursos</span>
+          </h2>
+          <span className="text-xs font-semibold text-slate-500">
+            {displayCourses.length} {displayCourses.length === 1 ? 'curso' : 'cursos'}
           </span>
         </div>
 
         {loadingCourses ? (
-          <div className="py-12 text-center text-xs text-slate-400 space-y-2">
+          <div className="py-10 text-center text-sm text-slate-500 space-y-2">
             <div className="animate-spin w-6 h-6 border-2 border-burgundy-800 border-t-transparent rounded-full mx-auto" />
-            <p>Consultando cursos asignados en la base de datos...</p>
+            <p>Cargando cursos...</p>
           </div>
         ) : displayCourses.length === 0 ? (
-          <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
-            <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="font-bold text-sm text-slate-800">
-              Aún no tienes cursos asignados
-            </h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Tus cursos aparecerán aquí una vez que la dirección o coordinación los registre para <strong className="text-slate-700">{cycleName}</strong> desde la consola de gestión académica.
+          <div className="py-8 px-4 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
+            <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm font-medium text-slate-600">
+              Aún no tienes cursos asignados.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {displayCourses.map((c) => (
-              <div
+              <button
                 key={c.id}
+                type="button"
                 onClick={() => {
                   setSelectedCourse(c);
                   setCourseDetailTab('sesiones');
                 }}
-                className="bg-slate-50 hover:bg-white rounded-2xl p-4 border border-slate-200 hover:border-burgundy-300 hover:shadow-sm transition cursor-pointer flex flex-col justify-between space-y-3 group"
+                className="w-full text-left bg-slate-50 hover:bg-white rounded-2xl p-4 border border-slate-200 hover:border-burgundy-300 transition flex items-center justify-between gap-3 min-h-[84px] group cursor-pointer"
               >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-black bg-burgundy-900 text-white px-2 py-0.5 rounded-lg shadow-2xs">
-                      {c.code}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-medium">Oficial</span>
-                  </div>
-
-                  <h3 className="text-sm font-black text-slate-900 group-hover:text-burgundy-950 transition line-clamp-1">
+                <div className="min-w-0 space-y-1">
+                  <span className="inline-block font-mono text-xs font-bold bg-burgundy-900 text-white px-2 py-0.5 rounded-lg">
+                    {c.code}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900 group-hover:text-burgundy-900 transition truncate">
                     {c.subject}
                   </h3>
-
-                  <p className="text-xs text-slate-600 font-medium truncate">
+                  <p className="text-xs text-slate-500 truncate">
                     {c.teacher}
                   </p>
                 </div>
-
-                <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-xs">
-                  <span className="text-[11px] text-slate-400">Ver sesiones & notas</span>
-                  <span className="inline-flex items-center gap-1 text-burgundy-900 font-bold group-hover:translate-x-0.5 transition-transform">
-                    <span>Abrir</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-              </div>
+                <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* ========================================================================= */}
-      {/* 3. MODAL DETALLE DE UN CURSO (SESIONES Y NOTAS DEL CURSO)                 */}
-      {/* ========================================================================= */}
+      {/* Modal detalle de curso (sesiones y notas) */}
       {selectedCourse && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95">
-            {/* Header del Curso */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 bg-gradient-to-r from-slate-900 via-burgundy-950 to-burgundy-900 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs font-black bg-lionGold-500 text-burgundy-950 px-2 py-1 rounded-lg">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+          onClick={() => setSelectedCourse(null)}
+        >
+          <div
+            className="bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header del curso */}
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
+              <div className="min-w-0 space-y-1">
+                <span className="inline-block font-mono text-xs font-bold bg-burgundy-900 text-white px-2 py-0.5 rounded-lg">
                   {selectedCourse.code}
                 </span>
-                <div>
-                  <h3 className="font-serif font-black text-base sm:text-lg text-white">
-                    {selectedCourse.subject}
-                  </h3>
-                  <p className="text-xs text-slate-300">
-                    Docente: {selectedCourse.teacher}
-                  </p>
-                </div>
+                <h3 className="text-lg font-black text-slate-900 leading-tight">
+                  {selectedCourse.subject}
+                </h3>
+                <p className="text-sm text-slate-500 truncate">
+                  {selectedCourse.teacher}
+                </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setSelectedCourse(null)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
+                aria-label="Cerrar"
+                className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition shrink-0 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Pestañas internas del curso: Sesiones vs Notas */}
-            <div className="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setCourseDetailTab('sesiones')}
-                className={`py-2 px-3 text-xs font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                  courseDetailTab === 'sesiones'
-                    ? 'border-burgundy-900 text-burgundy-950'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Sesiones ({courseSessions.length})</span>
-              </button>
+            {/* Pestañas internas: Sesiones vs Notas */}
+            <div className="px-4 sm:px-5 pt-3 pb-2 bg-white border-b border-slate-100 shrink-0">
+              <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setCourseDetailTab('sesiones')}
+                  className={`min-h-11 py-2.5 px-3 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    courseDetailTab === 'sesiones'
+                      ? 'bg-burgundy-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Layers className="w-4 h-4 shrink-0" />
+                  <span>Sesiones ({courseSessions.length})</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setCourseDetailTab('notas')}
-                className={`py-2 px-3 text-xs font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                  courseDetailTab === 'notas'
-                    ? 'border-burgundy-900 text-burgundy-950'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Award className="w-3.5 h-3.5" />
-                <span>Notas del Curso ({selectedCourseGrades.length})</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setCourseDetailTab('notas')}
+                  className={`min-h-11 py-2.5 px-3 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    courseDetailTab === 'notas'
+                      ? 'bg-burgundy-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Award className="w-4 h-4 shrink-0" />
+                  <span>Notas ({selectedCourseGrades.length})</span>
+                </button>
+              </div>
             </div>
 
-            {/* Contenido: Sesiones o Notas */}
+            {/* Contenido */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
               {courseDetailTab === 'sesiones' && (
                 <>
                   {loadingSessions ? (
-                    <div className="py-12 text-center text-xs text-slate-400 space-y-2">
+                    <div className="py-10 text-center text-sm text-slate-500 space-y-2">
                       <div className="animate-spin w-6 h-6 border-2 border-burgundy-800 border-t-transparent rounded-full mx-auto" />
-                      <p>Consultando sesiones y materiales...</p>
+                      <p>Cargando sesiones...</p>
                     </div>
                   ) : courseSessions.length === 0 ? (
-                    <div className="p-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                    <div className="py-8 px-4 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
                       <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-                      <h4 className="font-bold text-xs sm:text-sm text-slate-700">
-                        El profesor aún no ha publicado sesiones o materiales
-                      </h4>
-                      <p className="text-[11px] sm:text-xs text-slate-400 max-w-xs mx-auto">
-                        Las guías de clase, separatas y boletines que suba {selectedCourse.teacher} aparecerán en esta sección.
+                      <p className="text-sm font-medium text-slate-600">
+                        Sin sesiones publicadas aún.
                       </p>
                     </div>
                   ) : (
@@ -328,15 +307,15 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
                       {courseSessions.map((sess) => (
                         <div
                           key={sess.id}
-                          className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 hover:bg-white transition"
+                          className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2"
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono text-xs font-black bg-burgundy-900 text-white px-2 py-0.5 rounded">
-                              Sesión #{sess.sessionNumber}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-bold bg-burgundy-900 text-white px-2 py-0.5 rounded-lg">
+                              Sesión {sess.sessionNumber}
                             </span>
                             {sess.date && (
-                              <span className="text-[11px] text-slate-400 font-mono flex items-center gap-1">
-                                <Calendar className="w-3 h-3" />
+                              <span className="text-xs text-slate-500 flex items-center gap-1">
+                                <Calendar className="w-3.5 h-3.5" />
                                 <span>{sess.date}</span>
                               </span>
                             )}
@@ -347,28 +326,28 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
                           </h4>
 
                           {sess.topic && (
-                            <p className="text-xs text-slate-600">
+                            <p className="text-sm text-slate-600">
                               {sess.topic}
                             </p>
                           )}
 
                           {sess.homework && (
-                            <div className="bg-amber-50 border border-amber-200 rounded-xl p-2 text-xs text-amber-900">
-                              <strong>Tarea / Actividad:</strong> {sess.homework}
+                            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-900">
+                              <strong>Tarea:</strong> {sess.homework}
                             </div>
                           )}
 
                           {sess.materials && Array.isArray(sess.materials) && sess.materials.length > 0 && (
-                            <div className="pt-1.5 flex flex-wrap gap-2">
+                            <div className="pt-1 flex flex-wrap gap-2">
                               {sess.materials.map((mat: any, mIdx: number) => (
                                 <a
                                   key={mIdx}
                                   href={mat.url || '#'}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-burgundy-900 hover:bg-burgundy-50 transition"
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-11 rounded-xl bg-white border border-slate-200 text-sm font-bold text-burgundy-900 hover:bg-burgundy-50 transition"
                                 >
-                                  <Download className="w-3 h-3 text-burgundy-800" />
+                                  <Download className="w-4 h-4 text-burgundy-800" />
                                   <span>{mat.title || `Material ${mIdx + 1}`}</span>
                                 </a>
                               ))}
@@ -384,13 +363,10 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
               {courseDetailTab === 'notas' && (
                 <>
                   {selectedCourseGrades.length === 0 ? (
-                    <div className="p-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                    <div className="py-8 px-4 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
                       <Award className="w-8 h-8 text-slate-300 mx-auto" />
-                      <h4 className="font-bold text-xs sm:text-sm text-slate-700">
-                        Sin calificaciones registradas para este curso
-                      </h4>
-                      <p className="text-[11px] sm:text-xs text-slate-400 max-w-xs mx-auto">
-                        Cuando el docente registre una práctica o examen de este curso, la verás aquí.
+                      <p className="text-sm font-medium text-slate-600">
+                        Sin notas registradas en este curso.
                       </p>
                     </div>
                   ) : (
@@ -398,36 +374,33 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
                       {selectedCourseGrades.map((gr) => (
                         <div
                           key={gr.id}
-                          className="bg-slate-50 rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-3"
+                          className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3"
                         >
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold uppercase bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-600">
-                                {gr.evaluationType}
-                              </span>
-                              <span className="text-[11px] text-slate-400">{gr.date}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 text-xs text-slate-500">
+                              <span className="font-semibold text-slate-700">{gr.evaluationType}</span>
+                              <span>•</span>
+                              <span>{gr.date}</span>
                             </div>
-                            <h5 className="font-bold text-xs sm:text-sm text-slate-900 mt-0.5">
+                            <h5 className="font-bold text-sm text-slate-900 mt-0.5">
                               {gr.title}
                             </h5>
                             {gr.feedback && (
-                              <p className="text-xs text-slate-500 italic mt-0.5">"{gr.feedback}"</p>
+                              <p className="text-xs text-slate-500 mt-1">{gr.feedback}</p>
                             )}
                           </div>
 
-                          <div className="text-right shrink-0">
-                            <span
-                              className={`text-sm font-black px-2 py-0.5 rounded-lg border ${
-                                gr.score >= 14
-                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                  : gr.score >= 11
-                                  ? 'bg-amber-100 text-amber-800 border-amber-300'
-                                  : 'bg-rose-100 text-rose-800 border-rose-300'
-                              }`}
-                            >
-                              {gr.score.toFixed(1)} / {gr.maxScore || 20}
-                            </span>
-                          </div>
+                          <span
+                            className={`text-sm font-black px-3 py-1.5 rounded-xl border shrink-0 ${
+                              gr.score >= 14
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : gr.score >= 11
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-rose-50 text-rose-800 border-rose-200'
+                            }`}
+                          >
+                            {gr.score.toFixed(1)} / {gr.maxScore || 20}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -437,11 +410,11 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-3 sm:p-4 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+            <div className="p-4 border-t border-slate-200 bg-white shrink-0">
               <button
                 type="button"
                 onClick={() => setSelectedCourse(null)}
-                className="px-4 py-2 bg-burgundy-900 text-white rounded-xl text-xs font-bold hover:bg-burgundy-950 transition cursor-pointer"
+                className="w-full sm:w-auto sm:ml-auto sm:block bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition cursor-pointer"
               >
                 Cerrar
               </button>
@@ -450,9 +423,7 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 4. MODAL DE CARNET OFICIAL ESTUDIANTIL CON CÓDIGO QR                       */}
-      {/* ========================================================================= */}
+      {/* Modal de carnet estudiantil */}
       {showCardModal && (
         <StudentCardModal
           student={currentUser}

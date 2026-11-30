@@ -12,40 +12,11 @@ interface TopNavBarProps {
   onTabChange?: (tab: 'inicio' | 'asistencias' | 'gestion' | 'garita' | 'notas') => void;
 }
 
+const AUTHORIZED_ADMIN_EMAILS = ['949237217yoshua@gmail.com'];
+
 export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) => {
   const pathname = usePathname();
   const { currentUser } = useWhitman();
-
-  if (!currentUser || pathname === '/') {
-    return null;
-  }
-
-  const isAsistenciaRoute = pathname === '/asistencia';
-  const isDashboardRoute = pathname === '/dashboard';
-  const isGestionRoute = pathname === '/gestion';
-  const isGaritaRoute = pathname === '/garita';
-  const isNotasRoute = pathname === '/notas';
-
-  // Determinar pestaña activa si se usa por prop o por ruta
-  const currentTab = activeTab
-    ? activeTab
-    : isNotasRoute
-    ? 'notas'
-    : isAsistenciaRoute
-    ? 'asistencias'
-    : isGestionRoute
-    ? 'gestion'
-    : isGaritaRoute
-    ? 'garita'
-    : 'inicio';
-
-  const isDocenteOrAdmin = currentUser.role === 'DOCENTE' || currentUser.role === 'ADMIN';
-  const isAuthorizedGarita =
-    currentUser.role === 'DOCENTE' &&
-    (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
-
-  // Acceso exclusivo a Gestión solo mediante correo autorizado (ya no basta ser Director)
-  const AUTHORIZED_ADMIN_EMAILS = ['949237217yoshua@gmail.com'];
   const [googleAdminEmail, setGoogleAdminEmail] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,317 +29,208 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
     } catch {}
   }, []);
 
+  if (!currentUser || pathname === '/') {
+    return null;
+  }
+
+  const isAsistenciaRoute = pathname === '/asistencia';
+  const isGestionRoute = pathname === '/gestion';
+  const isGaritaRoute = pathname === '/garita';
+  const isNotasRoute = pathname === '/notas';
+
+  const currentTab = activeTab
+    ? activeTab
+    : isNotasRoute
+    ? 'notas'
+    : isAsistenciaRoute
+    ? 'asistencias'
+    : isGestionRoute
+    ? 'gestion'
+    : isGaritaRoute
+    ? 'garita'
+    : 'inicio';
+
+  const isAuthorizedGarita =
+    currentUser.role === 'DOCENTE' &&
+    (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
+
   const canAccessGestion = Boolean(
     (currentUser.email && AUTHORIZED_ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim())) ||
-    (googleAdminEmail && AUTHORIZED_ADMIN_EMAILS.includes(googleAdminEmail))
+      (googleAdminEmail && AUTHORIZED_ADMIN_EMAILS.includes(googleAdminEmail))
   );
 
-  const avatarInitial = currentUser.name.trim().charAt(0).toUpperCase();
+  const desktopItemClass = (active: boolean) =>
+    `px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 ${
+      active
+        ? 'bg-burgundy-900 text-white'
+        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+    }`;
 
-  const handleOpenMobileProfile = () => {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('whitman-toggle-user-menu'));
-    }
-  };
+  const mobileItemClass = (active: boolean) =>
+    `relative flex-1 min-h-14 py-2 px-1 flex flex-col items-center justify-center gap-1 transition active:scale-95 ${
+      active ? 'text-burgundy-900' : 'text-slate-500 hover:text-slate-800'
+    }`;
 
   return (
     <>
-      {/* 1. BARRA SUPERIOR (LOGO + MENÚ EN DESKTOP, LOGO + BURBUJA EN MÓVIL) */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-          
-          {/* LADO IZQUIERDO: LOGO INSTITUCIONAL + NAVEGACIÓN DESKTOP */}
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Link href="/dashboard" className="flex items-center gap-1.5 sm:gap-2 group shrink-0">
-              <span className="font-serif font-black text-lg sm:text-xl tracking-wider text-burgundy-950 uppercase group-hover:text-burgundy-800 transition">
-                WHITMAN
-              </span>
-              <span className="text-[10px] bg-burgundy-100 text-burgundy-900 font-black px-2 py-0.5 rounded-full border border-burgundy-200 uppercase">
-                Aula Virtual
-              </span>
+      {/* Header limpio */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-6">
+            <Link
+              href="/dashboard"
+              className="font-serif font-black text-xl tracking-wider text-burgundy-950 uppercase shrink-0"
+            >
+              WHITMAN
             </Link>
 
-            {/* BARRA DE NAVEGACIÓN DESKTOP (OCULTA EN CELULAR, SE TRASLADA ABAJO) */}
-            <nav className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 gap-1 text-xs font-bold">
+            {/* Navegación desktop */}
+            <nav aria-label="Navegación principal" className="hidden md:flex items-center gap-1">
               {onTabChange ? (
                 <button
+                  type="button"
                   onClick={() => onTabChange('inicio')}
-                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    currentTab === 'inicio'
-                      ? 'bg-burgundy-900 text-white shadow-sm font-black'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
+                  className={desktopItemClass(currentTab === 'inicio')}
                 >
-                  <Home className="w-3.5 h-3.5" />
+                  <Home className="w-4 h-4" />
                   <span>Inicio</span>
                 </button>
               ) : (
-                <Link
-                  href="/dashboard"
-                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    currentTab === 'inicio'
-                      ? 'bg-burgundy-900 text-white shadow-sm font-black'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
-                >
-                  <Home className="w-3.5 h-3.5" />
+                <Link href="/dashboard" className={desktopItemClass(currentTab === 'inicio')}>
+                  <Home className="w-4 h-4" />
                   <span>Inicio</span>
                 </Link>
               )}
 
               {onTabChange ? (
                 <button
+                  type="button"
                   onClick={() => onTabChange('asistencias')}
-                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    currentTab === 'asistencias'
-                      ? 'bg-burgundy-900 text-white shadow-sm font-black'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
+                  className={desktopItemClass(currentTab === 'asistencias')}
                 >
-                  <CalendarCheck className="w-3.5 h-3.5 text-lionGold-400" />
+                  <CalendarCheck className="w-4 h-4" />
                   <span>Asistencias</span>
                 </button>
               ) : (
-                <Link
-                  href="/asistencia"
-                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    currentTab === 'asistencias'
-                      ? 'bg-burgundy-900 text-white shadow-sm font-black'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
-                >
-                  <CalendarCheck className="w-3.5 h-3.5 text-lionGold-400" />
+                <Link href="/asistencia" className={desktopItemClass(currentTab === 'asistencias')}>
+                  <CalendarCheck className="w-4 h-4" />
                   <span>Asistencias</span>
                 </Link>
               )}
 
-              {/* Pestaña: NOTAS / CALIFICACIONES (Para todos los usuarios) */}
-              <Link
-                href="/notas"
-                className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                  currentTab === 'notas'
-                    ? 'bg-burgundy-900 text-white shadow-sm font-black'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                }`}
-              >
-                <Award className="w-3.5 h-3.5 text-lionGold-400" />
+              <Link href="/notas" className={desktopItemClass(currentTab === 'notas')}>
+                <Award className="w-4 h-4" />
                 <span>Notas</span>
               </Link>
 
               {canAccessGestion && (
-                <Link
-                  href="/gestion"
-                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    currentTab === 'gestion'
-                      ? 'bg-burgundy-900 text-white shadow-sm font-black'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
-                >
-                  <GraduationCap className="w-3.5 h-3.5 text-lionGold-400" />
-                  <span>Gestión y Matrícula</span>
+                <Link href="/gestion" className={desktopItemClass(currentTab === 'gestion')}>
+                  <GraduationCap className="w-4 h-4" />
+                  <span>Gestión</span>
                 </Link>
               )}
 
               {isAuthorizedGarita && (
-                <Link
-                  href="/garita"
-                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    currentTab === 'garita'
-                      ? 'bg-burgundy-900 text-white shadow-sm font-black'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                  }`}
-                >
-                  <ScanLine className="w-3.5 h-3.5 text-lionGold-400" />
-                  <span>Garita Lector</span>
+                <Link href="/garita" className={desktopItemClass(currentTab === 'garita')}>
+                  <ScanLine className="w-4 h-4" />
+                  <span>Garita</span>
                 </Link>
               )}
             </nav>
           </div>
 
-          {/* LADO DERECHO: BURBUJA DEL USUARIO */}
-          <div className="flex items-center gap-2">
-            <UserBubbleMenu />
-          </div>
-
+          <UserBubbleMenu />
         </div>
       </header>
 
-      {/* 2. BARRA DE NAVEGACIÓN INFERIOR PARA CELULARES (ESTILO INSTAGRAM) */}
+      {/* Barra de navegación inferior móvil */}
       <nav
-        aria-label="Navegación Móvil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-[0_-4px_25px_rgba(0,0,0,0.08)] px-2 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] flex items-center justify-around"
+        aria-label="Navegación móvil"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom,0px)] flex items-stretch justify-around"
       >
-        {/* Pestaña: INICIO */}
         {onTabChange ? (
           <button
+            type="button"
             onClick={() => onTabChange('inicio')}
-            className="flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-90 group"
+            className={mobileItemClass(currentTab === 'inicio')}
           >
-            <Home
-              className={`w-5 h-5 transition-colors ${
-                currentTab === 'inicio' ? 'text-burgundy-900 stroke-[2.5]' : 'text-slate-400 group-hover:text-slate-600'
-              }`}
-            />
-            <span
-              className={`text-[10px] mt-0.5 transition-colors ${
-                currentTab === 'inicio' ? 'font-black text-burgundy-900' : 'font-medium text-slate-500'
-              }`}
-            >
+            {currentTab === 'inicio' && (
+              <span className="absolute top-0 w-8 h-0.5 rounded-full bg-burgundy-900" />
+            )}
+            <Home className={`w-5 h-5 ${currentTab === 'inicio' ? 'stroke-[2.5]' : ''}`} />
+            <span className={`text-[11px] leading-none ${currentTab === 'inicio' ? 'font-bold' : 'font-medium'}`}>
               Inicio
             </span>
-            <span
-              className={`w-1 h-1 rounded-full mt-0.5 transition-all ${
-                currentTab === 'inicio' ? 'bg-burgundy-900 scale-100' : 'bg-transparent scale-0'
-              }`}
-            />
           </button>
         ) : (
-          <Link
-            href="/dashboard"
-            className="flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-90 group"
-          >
-            <Home
-              className={`w-5 h-5 transition-colors ${
-                currentTab === 'inicio' ? 'text-burgundy-900 stroke-[2.5]' : 'text-slate-400 group-hover:text-slate-600'
-              }`}
-            />
-            <span
-              className={`text-[10px] mt-0.5 transition-colors ${
-                currentTab === 'inicio' ? 'font-black text-burgundy-900' : 'font-medium text-slate-500'
-              }`}
-            >
+          <Link href="/dashboard" className={mobileItemClass(currentTab === 'inicio')}>
+            {currentTab === 'inicio' && (
+              <span className="absolute top-0 w-8 h-0.5 rounded-full bg-burgundy-900" />
+            )}
+            <Home className={`w-5 h-5 ${currentTab === 'inicio' ? 'stroke-[2.5]' : ''}`} />
+            <span className={`text-[11px] leading-none ${currentTab === 'inicio' ? 'font-bold' : 'font-medium'}`}>
               Inicio
             </span>
-            <span
-              className={`w-1 h-1 rounded-full mt-0.5 transition-all ${
-                currentTab === 'inicio' ? 'bg-burgundy-900 scale-100' : 'bg-transparent scale-0'
-              }`}
-            />
           </Link>
         )}
 
-        {/* Pestaña: ASISTENCIAS */}
         {onTabChange ? (
           <button
+            type="button"
             onClick={() => onTabChange('asistencias')}
-            className="flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-90 group"
+            className={mobileItemClass(currentTab === 'asistencias')}
           >
-            <CalendarCheck
-              className={`w-5 h-5 transition-colors ${
-                currentTab === 'asistencias' ? 'text-burgundy-900 stroke-[2.5]' : 'text-slate-400 group-hover:text-slate-600'
-              }`}
-            />
-            <span
-              className={`text-[10px] mt-0.5 transition-colors ${
-                currentTab === 'asistencias' ? 'font-black text-burgundy-900' : 'font-medium text-slate-500'
-              }`}
-            >
+            {currentTab === 'asistencias' && (
+              <span className="absolute top-0 w-8 h-0.5 rounded-full bg-burgundy-900" />
+            )}
+            <CalendarCheck className={`w-5 h-5 ${currentTab === 'asistencias' ? 'stroke-[2.5]' : ''}`} />
+            <span className={`text-[11px] leading-none ${currentTab === 'asistencias' ? 'font-bold' : 'font-medium'}`}>
               Asistencias
             </span>
-            <span
-              className={`w-1 h-1 rounded-full mt-0.5 transition-all ${
-                currentTab === 'asistencias' ? 'bg-burgundy-900 scale-100' : 'bg-transparent scale-0'
-              }`}
-            />
           </button>
         ) : (
-          <Link
-            href="/asistencia"
-            className="flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-90 group"
-          >
-            <CalendarCheck
-              className={`w-5 h-5 transition-colors ${
-                currentTab === 'asistencias' ? 'text-burgundy-900 stroke-[2.5]' : 'text-slate-400 group-hover:text-slate-600'
-              }`}
-            />
-            <span
-              className={`text-[10px] mt-0.5 transition-colors ${
-                currentTab === 'asistencias' ? 'font-black text-burgundy-900' : 'font-medium text-slate-500'
-              }`}
-            >
+          <Link href="/asistencia" className={mobileItemClass(currentTab === 'asistencias')}>
+            {currentTab === 'asistencias' && (
+              <span className="absolute top-0 w-8 h-0.5 rounded-full bg-burgundy-900" />
+            )}
+            <CalendarCheck className={`w-5 h-5 ${currentTab === 'asistencias' ? 'stroke-[2.5]' : ''}`} />
+            <span className={`text-[11px] leading-none ${currentTab === 'asistencias' ? 'font-bold' : 'font-medium'}`}>
               Asistencias
             </span>
-            <span
-              className={`w-1 h-1 rounded-full mt-0.5 transition-all ${
-                currentTab === 'asistencias' ? 'bg-burgundy-900 scale-100' : 'bg-transparent scale-0'
-              }`}
-            />
           </Link>
         )}
 
-        {/* Pestaña Móvil: NOTAS */}
-        <Link
-          href="/notas"
-          className="flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-90 group"
-        >
-          <Award
-            className={`w-5 h-5 transition-colors ${
-              currentTab === 'notas' ? 'text-burgundy-900 stroke-[2.5]' : 'text-slate-400 group-hover:text-slate-600'
-            }`}
-          />
-          <span
-            className={`text-[10px] mt-0.5 transition-colors ${
-              currentTab === 'notas' ? 'font-black text-burgundy-900' : 'font-medium text-slate-500'
-            }`}
-          >
+        <Link href="/notas" className={mobileItemClass(currentTab === 'notas')}>
+          {currentTab === 'notas' && (
+            <span className="absolute top-0 w-8 h-0.5 rounded-full bg-burgundy-900" />
+          )}
+          <Award className={`w-5 h-5 ${currentTab === 'notas' ? 'stroke-[2.5]' : ''}`} />
+          <span className={`text-[11px] leading-none ${currentTab === 'notas' ? 'font-bold' : 'font-medium'}`}>
             Notas
           </span>
-          <span
-            className={`w-1 h-1 rounded-full mt-0.5 transition-all ${
-              currentTab === 'notas' ? 'bg-burgundy-900 scale-100' : 'bg-transparent scale-0'
-            }`}
-          />
         </Link>
 
-        {/* Pestaña: GESTIÓN (COORDINADOR, JEFE DE NORMAS O DIRECTOR) */}
         {canAccessGestion && (
-          <Link
-            href="/gestion"
-            className="flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-90 group"
-          >
-            <GraduationCap
-              className={`w-5 h-5 transition-colors ${
-                currentTab === 'gestion' ? 'text-burgundy-900 stroke-[2.5]' : 'text-slate-400 group-hover:text-slate-600'
-              }`}
-            />
-            <span
-              className={`text-[10px] mt-0.5 transition-colors ${
-                currentTab === 'gestion' ? 'font-black text-burgundy-900' : 'font-medium text-slate-500'
-              }`}
-            >
+          <Link href="/gestion" className={mobileItemClass(currentTab === 'gestion')}>
+            {currentTab === 'gestion' && (
+              <span className="absolute top-0 w-8 h-0.5 rounded-full bg-burgundy-900" />
+            )}
+            <GraduationCap className={`w-5 h-5 ${currentTab === 'gestion' ? 'stroke-[2.5]' : ''}`} />
+            <span className={`text-[11px] leading-none ${currentTab === 'gestion' ? 'font-bold' : 'font-medium'}`}>
               Gestión
             </span>
-            <span
-              className={`w-1 h-1 rounded-full mt-0.5 transition-all ${
-                currentTab === 'gestion' ? 'bg-burgundy-900 scale-100' : 'bg-transparent scale-0'
-              }`}
-            />
           </Link>
         )}
 
-        {/* Pestaña: GARITA (NORMAS O DIRECCIÓN) */}
         {isAuthorizedGarita && (
-          <Link
-            href="/garita"
-            className="flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-90 group"
-          >
-            <ScanLine
-              className={`w-5 h-5 transition-colors ${
-                currentTab === 'garita' ? 'text-burgundy-900 stroke-[2.5]' : 'text-slate-400 group-hover:text-slate-600'
-              }`}
-            />
-            <span
-              className={`text-[10px] mt-0.5 transition-colors ${
-                currentTab === 'garita' ? 'font-black text-burgundy-900' : 'font-medium text-slate-500'
-              }`}
-            >
+          <Link href="/garita" className={mobileItemClass(currentTab === 'garita')}>
+            {currentTab === 'garita' && (
+              <span className="absolute top-0 w-8 h-0.5 rounded-full bg-burgundy-900" />
+            )}
+            <ScanLine className={`w-5 h-5 ${currentTab === 'garita' ? 'stroke-[2.5]' : ''}`} />
+            <span className={`text-[11px] leading-none ${currentTab === 'garita' ? 'font-bold' : 'font-medium'}`}>
               Garita
             </span>
-            <span
-              className={`w-1 h-1 rounded-full mt-0.5 transition-all ${
-                currentTab === 'garita' ? 'bg-burgundy-900 scale-100' : 'bg-transparent scale-0'
-              }`}
-            />
           </Link>
         )}
       </nav>

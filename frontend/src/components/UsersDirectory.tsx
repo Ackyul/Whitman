@@ -86,46 +86,39 @@ export const UsersDirectory: React.FC<UsersDirectoryProps> = ({
   });
 
   return (
-    <div className="space-y-6">
-      
-      {/* Notificación de marcado rápido */}
+    <div className="space-y-4">
       {markedFeedback && (
-        <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 p-4 rounded-xl flex items-center gap-2 font-bold animate-in fade-in">
-          <CheckCircle className="w-5 h-5 text-emerald-600" />
+        <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 p-4 rounded-2xl flex items-center gap-2 text-sm font-bold">
+          <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{markedFeedback}</span>
         </div>
       )}
 
       {/* Barra de Filtros */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-            <Users className="w-5 h-5 text-burgundy-800" />
-            <span>Directorio de Miembros Whitman ({filteredUsers.length})</span>
-          </h3>
-          <p className="text-xs text-slate-500">
-            Alumnos de Academia Preuniversitaria, Colegio y Plana Docente
-          </p>
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Users className="w-4 h-4 text-burgundy-900" />
+            <span>Miembros ({filteredUsers.length})</span>
+          </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Buscador */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
             <input
               type="text"
-              placeholder="Buscar por DNI, nombre..."
+              placeholder="Buscar por DNI o nombre"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-burgundy-600 w-48"
+              className="w-full pl-10 pr-3.5 py-3 text-base sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-burgundy-700"
             />
           </div>
 
-          {/* Filtro Rol */}
           <select
             value={filterRole}
             onChange={(e) => setFilterRole(e.target.value as any)}
-            className="text-xs border border-slate-200 rounded-xl px-3 py-1.5 font-medium bg-white text-slate-700 focus:outline-none focus:border-burgundy-600"
+            className="w-full text-base sm:text-sm border border-slate-200 rounded-xl px-3.5 py-3 font-medium bg-white text-slate-800 focus:outline-none focus:border-burgundy-700"
           >
             <option value="TODOS">Todos los roles</option>
             <option value="ALUMNO">Alumnos</option>
@@ -133,132 +126,119 @@ export const UsersDirectory: React.FC<UsersDirectoryProps> = ({
             <option value="ADMIN">Directivos</option>
           </select>
 
-          {/* Filtro Nivel */}
           <select
             value={filterLevel}
             onChange={(e) => setFilterLevel(e.target.value as any)}
-            className="text-xs border border-slate-200 rounded-xl px-3 py-1.5 font-medium bg-white text-slate-700 focus:outline-none focus:border-burgundy-600"
+            className="w-full text-base sm:text-sm border border-slate-200 rounded-xl px-3.5 py-3 font-medium bg-white text-slate-800 focus:outline-none focus:border-burgundy-700"
           >
             <option value="TODOS">Todos los niveles</option>
-            <option value="PRIMARIA">🎒 Primaria</option>
-            <option value="SECUNDARIA">🏫 Secundaria</option>
-            <option value="ACADEMIA">🦁 Academia</option>
+            <option value="PRIMARIA">Primaria</option>
+            <option value="SECUNDARIA">Secundaria</option>
+            <option value="ACADEMIA">Academia</option>
           </select>
         </div>
       </div>
 
-      {/* Grid de Carnets de Usuarios */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {filteredUsers.map((user) => (
-          <div
-            key={user.id}
-            className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-burgundy-300 hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
-                    user.role === 'ALUMNO'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : user.role === 'DOCENTE'
-                      ? 'bg-burgundy-100 text-burgundy-800'
-                      : 'bg-purple-100 text-purple-800'
-                  }`}
-                >
-                  {user.role}
-                </span>
-
-                <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                  {user.level === 'ACADEMIA'
-                    ? '🦁 Academia'
-                    : user.level === 'PRIMARIA'
-                    ? '🎒 Primaria'
-                    : user.level === 'SECUNDARIA'
-                    ? '🏫 Secundaria'
-                    : '🏫 Colegio'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full overflow-hidden bg-burgundy-100 border-2 border-lionGold-400/50 shrink-0">
-                  <img
-                    src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}
-                    alt={user.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="font-bold text-slate-900 text-sm truncate">
-                    {user.name}
-                  </h4>
-                  <p className="text-xs text-burgundy-800 font-semibold truncate">
-                    {user.gradeOrClass}
-                  </p>
-                  <p className="text-[11px] font-mono text-slate-400 mt-0.5">
-                    DNI: {user.dni}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-500">
-                <div className="flex items-center gap-1.5 truncate">
-                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate">{user.email}</span>
-                </div>
-                {user.phone && (
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{user.phone}</span>
+      {/* Lista de Usuarios */}
+      {filteredUsers.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+          <Users className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+          <p className="text-sm font-semibold">No se encontraron usuarios.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredUsers.map((user) => (
+            <div
+              key={user.id}
+              className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full overflow-hidden bg-burgundy-100 border border-slate-200 shrink-0">
+                    <img
+                      src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                )}
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-bold text-slate-900 text-sm truncate">
+                      {user.name}
+                    </h4>
+                    <p className="text-xs text-burgundy-800 font-semibold truncate">
+                      {user.gradeOrClass}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {user.role === 'ALUMNO' ? 'Alumno' : user.role === 'DOCENTE' ? 'Docente' : 'Directivo'}
+                      {user.level ? ` · ${user.level === 'ACADEMIA' ? 'Academia' : user.level === 'PRIMARIA' ? 'Primaria' : 'Secundaria'}` : ''}
+                      {' · '}DNI {user.dni}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+                  <div className="flex items-center gap-2 truncate">
+                    <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">{user.email}</span>
+                  </div>
+                  {user.phone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>{user.phone}</span>
+                    </div>
+                  )}
+                </div>
               </div>
+
+              {user.role === 'ALUMNO' && (
+                <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(user)}
+                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold px-3.5 py-2.5 min-h-11 rounded-xl transition flex items-center justify-center gap-1.5"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                    <span>Cambiar aula</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleQuickMark(user.dni, user.name)}
+                    className="w-full bg-burgundy-900 hover:bg-burgundy-800 text-white text-sm font-bold px-3.5 py-2.5 min-h-11 rounded-xl transition flex items-center justify-center gap-1.5"
+                  >
+                    <QrCode className="w-4 h-4" />
+                    <span>Asistencia</span>
+                  </button>
+                </div>
+              )}
             </div>
-
-            {user.role === 'ALUMNO' && (
-              <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => handleOpenEdit(user)}
-                  className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5"
-                >
-                  <Edit3 className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Designar Grado y Clase</span>
-                </button>
-
-                <button
-                  onClick={() => handleQuickMark(user.dni, user.name)}
-                  className="w-full bg-burgundy-50 hover:bg-burgundy-800 text-burgundy-900 hover:text-white border border-burgundy-200 text-xs font-bold py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5"
-                >
-                  <QrCode className="w-3.5 h-3.5" />
-                  <span>Marcar Asistencia Hoy</span>
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Modal para designar grado y clase */}
       {editingStudent && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95">
-            <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 p-5 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-serif font-black text-lg">Designar Grado y Clase</h3>
-                <p className="text-xs text-burgundy-200 mt-0.5">{editingStudent.name} (DNI: {editingStudent.dni})</p>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto border border-slate-200">
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-bold text-base text-slate-900">Cambiar aula</h3>
+                <p className="text-xs text-slate-500 truncate">{editingStudent.name} · DNI {editingStudent.dni}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setEditingStudent(null)}
-                className="w-8 h-8 rounded-full bg-burgundy-900/80 hover:bg-burgundy-800 flex items-center justify-center transition text-slate-300 hover:text-white"
+                aria-label="Cerrar"
+                className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveDesignation} className="p-6 space-y-4">
+            <form onSubmit={handleSaveDesignation} className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Nivel Educativo
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Nivel educativo
                 </label>
                 <select
                   value={targetLevel}
@@ -269,93 +249,83 @@ export const UsersDirectory: React.FC<UsersDirectoryProps> = ({
                     if (lvl === 'SECUNDARIA') setTargetClass('5to Secundaria - Alfa');
                     if (lvl === 'ACADEMIA') setTargetClass('Ciclo Semianual UNI');
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold focus:outline-none focus:border-burgundy-700 bg-white"
+                  className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-slate-900 text-base sm:text-sm font-medium focus:outline-none focus:border-burgundy-700 bg-white"
                 >
-                  <option value="PRIMARIA">🎒 Primaria</option>
-                  <option value="SECUNDARIA">🏫 Secundaria</option>
-                  <option value="ACADEMIA">🦁 Academia Preuniversitaria</option>
+                  <option value="PRIMARIA">Primaria</option>
+                  <option value="SECUNDARIA">Secundaria</option>
+                  <option value="ACADEMIA">Academia Preuniversitaria</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Grado / Clase / Ciclo
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Grado / Aula / Ciclo
                 </label>
                 <input
                   type="text"
                   required
                   value={targetClass}
                   onChange={(e) => setTargetClass(e.target.value)}
-                  placeholder="Ej: 5to Secundaria - Alfa o Ciclo UNI"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold focus:outline-none focus:border-burgundy-700"
+                  placeholder="Ej: 5to Secundaria - Alfa"
+                  className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-slate-900 text-base sm:text-sm font-medium focus:outline-none focus:border-burgundy-700"
                 />
               </div>
 
-              {/* Opciones rápidas */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1.5">
-                  Sugerencias Rápidas para {targetLevel}:
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {targetLevel === 'PRIMARIA' && (
-                    <>
-                      {['3ro Primaria - Beta', '5to Primaria - Alfa', '6to Primaria - Leones'].map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setTargetClass(c)}
-                          className="text-xs bg-slate-100 hover:bg-burgundy-50 hover:text-burgundy-900 border border-slate-200 px-2.5 py-1 rounded-lg font-medium transition"
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </>
-                  )}
-                  {targetLevel === 'SECUNDARIA' && (
-                    <>
-                      {['1ro Secundaria - Alfa', '3ro Secundaria - Beta', '5to Secundaria - Alfa'].map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setTargetClass(c)}
-                          className="text-xs bg-slate-100 hover:bg-burgundy-50 hover:text-burgundy-900 border border-slate-200 px-2.5 py-1 rounded-lg font-medium transition"
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </>
-                  )}
-                  {targetLevel === 'ACADEMIA' && (
-                    <>
-                      {['Ciclo Semianual UNI', 'Ciclo San Marcos - Medicina', 'Ciclo Repaso Intensivo', 'Ciclo Anual'].map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setTargetClass(c)}
-                          className="text-xs bg-slate-100 hover:bg-burgundy-50 hover:text-burgundy-900 border border-slate-200 px-2.5 py-1 rounded-lg font-medium transition"
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </>
-                  )}
+                <p className="text-xs font-semibold text-slate-500 mb-2">
+                  Sugerencias
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {targetLevel === 'PRIMARIA' &&
+                    ['3ro Primaria - Beta', '5to Primaria - Alfa', '6to Primaria - Leones'].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setTargetClass(c)}
+                        className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl font-medium transition"
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  {targetLevel === 'SECUNDARIA' &&
+                    ['1ro Secundaria - Alfa', '3ro Secundaria - Beta', '5to Secundaria - Alfa'].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setTargetClass(c)}
+                        className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl font-medium transition"
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  {targetLevel === 'ACADEMIA' &&
+                    ['Ciclo Semianual UNI', 'Ciclo San Marcos - Medicina', 'Ciclo Repaso Intensivo', 'Ciclo Anual'].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setTargetClass(c)}
+                        className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl font-medium transition"
+                      >
+                        {c}
+                      </button>
+                    ))}
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingStudent(null)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-bold transition"
+                  className="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-burgundy-800 hover:bg-burgundy-900 text-white text-xs font-black transition flex items-center gap-1.5 shadow-md active:scale-95"
+                  className="w-full sm:w-auto bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm transition flex items-center justify-center gap-1.5"
                 >
-                  <Check className="w-4 h-4 text-lionGold-400" />
-                  <span>Guardar Designación</span>
+                  <Check className="w-4 h-4" />
+                  <span>Guardar</span>
                 </button>
               </div>
             </form>

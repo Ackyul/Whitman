@@ -4,34 +4,26 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useWhitman } from '../../context/WhitmanContext';
-import { WhitmanLionMascot } from '../../components/WhitmanLionMascot';
 import { StudentAcademyDashboard } from '../../components/StudentAcademyDashboard';
 import {
-  ShieldCheck,
   CheckCircle2,
   Clock,
-  AlertCircle,
   GraduationCap,
-  Users,
   Trophy,
   ScanLine,
   ArrowRight,
   LogOut,
-  Calendar,
-  Sparkles,
   Lock,
   Award,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Search,
   CalendarCheck,
   X,
-  ArrowUpRight,
-  ArrowDownRight,
   ArrowRightLeft,
   Scale,
-  TrendingUp,
-  TrendingDown,
+  Users,
 } from 'lucide-react';
 
 export default function SecureDashboardPage() {
@@ -66,29 +58,26 @@ export default function SecureDashboardPage() {
   // 1. PANTALLA DE BLOQUEO SI NO ESTÁ AUTENTICADO
   if (!currentUser) {
     return (
-      <div className="max-w-md mx-auto py-16 text-center space-y-6">
-        <div className="w-20 h-20 rounded-3xl bg-burgundy-100 text-burgundy-900 flex items-center justify-center mx-auto border-2 border-burgundy-200 shadow-md">
-          <Lock className="w-10 h-10 text-burgundy-800" />
-        </div>
+      <div className="max-w-md mx-auto py-12">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-burgundy-50 text-burgundy-900 flex items-center justify-center mx-auto">
+            <Lock className="w-7 h-7" />
+          </div>
 
-        <div>
-          <span className="text-xs font-black uppercase tracking-wider text-rose-700 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
-            ÁREA PRIVADA Y SEGURA
-          </span>
-          <h2 className="text-2xl font-black font-serif text-slate-900 mt-2">
-            Inicia Sesión para Continuar
-          </h2>
-          <p className="text-xs text-slate-500 max-w-xs mx-auto mt-1">
-            Para acceder a tu panel de asistencia y datos académicos, ingresa con tu DNI.
-          </p>
-        </div>
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+              Inicia sesión
+            </h1>
+            <p className="text-sm text-slate-500">
+              Ingresa con tu DNI para ver tu aula virtual.
+            </p>
+          </div>
 
-        <div className="pt-2">
           <Link
             href="/login"
-            className="w-full bg-burgundy-800 hover:bg-burgundy-900 text-white font-black py-3 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm"
+            className="w-full bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm transition flex items-center justify-center gap-2"
           >
-            <span>Ir a Iniciar Sesión</span>
+            <span>Ir a iniciar sesión</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -103,16 +92,11 @@ export default function SecureDashboardPage() {
     const studentsToShow = linkedStudents.length > 0 ? linkedStudents : [];
 
     return (
-      <div className="space-y-6">
-        
-        {/* Cabecera compacta y limpia del Apoderado */}
-        <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 text-white rounded-2xl px-6 py-3.5 shadow-lg border border-lionGold-500/40">
-          <h1 className="text-lg sm:text-2xl font-black font-serif text-white tracking-wide">
-            Bienvenido, Padre / Madre
-          </h1>
-        </div>
+      <div className="space-y-4 max-w-4xl mx-auto">
+        <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+          Resumen del estudiante
+        </h1>
 
-        {/* Tarjeta(s) del Alumno Asociado: nombre, asistencia y calificaciones */}
         {studentsToShow.length > 0 ? (
           <div className="space-y-4">
             {studentsToShow.map((student) => {
@@ -127,125 +111,115 @@ export default function SecureDashboardPage() {
               return (
                 <div
                   key={student.id}
-                  className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-4"
+                  className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                    <div>
-                      <h2 className="text-xl sm:text-2xl font-black text-slate-900">{student.name}</h2>
-                      <p className="text-xs text-slate-500 font-medium">
-                        DNI: {student.dni} • {student.level} • {student.gradeOrClass}
+                  {/* Cabecera del hijo */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-black text-slate-900 truncate">{student.name}</h2>
+                      <p className="text-xs text-slate-500">
+                        {student.gradeOrClass} • {student.level}
                       </p>
                     </div>
                     {childAverage && (
-                      <div className="bg-lionGold-50 border border-lionGold-200 px-3.5 py-1.5 rounded-xl text-right">
-                        <span className="text-xs font-bold text-lionGold-800 uppercase block">Promedio de Notas</span>
-                        <span className="text-base font-black text-burgundy-950">{childAverage} / 20</span>
+                      <div className="inline-flex items-center gap-2 bg-lionGold-50 border border-lionGold-200 px-3 py-1.5 rounded-xl self-start sm:self-auto shrink-0">
+                        <span className="text-xs font-semibold text-lionGold-800">Promedio</span>
+                        <span className="text-sm font-black text-burgundy-950">{childAverage} / 20</span>
                       </div>
                     )}
                   </div>
 
-                  {/* Asistencia de ese día: Ingreso y Salida */}
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    {/* Tarjeta Ingreso */}
-                    <div className="flex items-center gap-3">
-                      {todayRecord ? (
-                        <>
-                          <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                            <CheckCircle2 className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-400 uppercase">Ingreso Hoy</p>
-                            <p className="text-sm font-black text-slate-900">
-                              {todayRecord.status} ({todayRecord.time})
-                            </p>
-                            <p className="text-xs text-slate-500">{todayRecord.notes || 'Ingreso en garita'}</p>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="w-10 h-10 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
-                            <Clock className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-400 uppercase">Ingreso Hoy</p>
-                            <p className="text-sm font-bold text-slate-700">Aún no ingresa</p>
-                            <p className="text-xs text-slate-400">Garita activa desde las 07:00 AM</p>
-                          </div>
-                        </>
-                      )}
+                  {/* Asistencia de hoy */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          todayRecord
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-slate-200 text-slate-500'
+                        }`}
+                      >
+                        {todayRecord ? <CheckCircle2 className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-500">Ingreso hoy</p>
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {todayRecord ? `${todayRecord.status} (${todayRecord.time})` : 'Aún no ingresa'}
+                        </p>
+                      </div>
                     </div>
 
-                    {/* Tarjeta Salida */}
-                    <div className="flex items-center gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 sm:border-l border-slate-200 sm:pl-4">
-                      {todayRecord?.exitTime ? (
-                        <>
-                          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                            <CheckCircle2 className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-400 uppercase">Salida Registrada</p>
-                            <p className="text-sm font-black text-slate-900">
-                              Retiro a las {todayRecord.exitTime}
-                            </p>
-                            <p className="text-xs text-emerald-700 font-semibold">Alumno salió del colegio</p>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
-                            <Clock className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold text-slate-400 uppercase">Salida Hoy</p>
-                            <p className="text-sm font-medium text-slate-600">
-                              {todayRecord ? 'En clases (Pendiente)' : 'Pendiente de marcar'}
-                            </p>
-                            <p className="text-xs text-slate-400">Se registrará en portería</p>
-                          </div>
-                        </>
-                      )}
+                    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          todayRecord?.exitTime
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-slate-200 text-slate-500'
+                        }`}
+                      >
+                        {todayRecord?.exitTime ? <CheckCircle2 className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-500">Salida hoy</p>
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {todayRecord?.exitTime
+                            ? `Retiro ${todayRecord.exitTime}`
+                            : todayRecord
+                            ? 'En clases'
+                            : 'Pendiente'}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Resumen de Notas del Alumno */}
-                  <div className="bg-slate-50/60 p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  {/* Notas + acción */}
+                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-burgundy-100 text-burgundy-900 flex items-center justify-center shrink-0">
-                        <Award className="w-6 h-6 text-burgundy-800" />
+                        <Award className="w-5 h-5" />
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-slate-400 uppercase">Calificaciones & Evaluaciones</p>
-                        <p className="text-sm font-bold text-slate-800">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900">
                           {childGrades.length > 0
-                            ? `${childGrades.length} evaluación(es) registrada(s)`
-                            : 'Sin evaluaciones registradas aún'}
+                            ? `${childGrades.length} ${childGrades.length === 1 ? 'evaluación' : 'evaluaciones'}`
+                            : 'Sin notas aún'}
                         </p>
-                        <p className="text-xs text-slate-500">
-                          {childGrades.length > 0
-                            ? `Última: ${childGrades[0].title} (${childGrades[0].score}/20)`
-                            : 'Se guardan en la base de datos'}
-                        </p>
+                        {childGrades.length > 0 && (
+                          <p className="text-xs text-slate-500 truncate">
+                            Última: {childGrades[0].title} ({childGrades[0].score}/20)
+                          </p>
+                        )}
                       </div>
                     </div>
 
-                    <Link
-                      href="/notas"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-burgundy-900 bg-white border border-slate-200 px-3.5 py-2 rounded-xl shadow-sm hover:bg-burgundy-50 transition shrink-0"
-                    >
-                      <span>Ver Boletín Completo</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                      <Link
+                        href="/asistencia"
+                        className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition flex items-center justify-center gap-1.5"
+                      >
+                        <span>Asistencias</span>
+                      </Link>
+                      <Link
+                        href="/notas"
+                        className="bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm transition flex items-center justify-center gap-1.5"
+                      >
+                        <span>Ver notas</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-8 text-center text-slate-500">
-            No hay estudiantes vinculados a este DNI de apoderado.
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+            <Users className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm font-medium text-slate-600">
+              No hay estudiantes vinculados a tu cuenta.
+            </p>
           </div>
         )}
-
       </div>
     );
   }
@@ -485,381 +459,326 @@ export default function SecureDashboardPage() {
        currentUser.hierarchy === 'JEFE_NORMAS'));
 
   return (
-    <div className="space-y-6">
-      
-      {/* Cabecera compacta y limpia Docente / Dirección */}
-      <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 text-white rounded-2xl px-4 sm:px-6 py-3 sm:py-4 shadow-lg border border-lionGold-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <div>
-          <h1 className="text-lg sm:text-2xl font-black font-serif text-white tracking-wide">
-            Bienvenido, {currentUser.name}
+    <div className="space-y-4 max-w-6xl mx-auto">
+      {/* Cabecera limpia Docente / Dirección */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 truncate">
+            Hola, {currentUser.name}
           </h1>
-          <p className="text-xs text-lionGold-300 font-bold uppercase tracking-wider">
-            {currentUser.hierarchyTitle || 'Plana Docente'}
+          <p className="text-sm text-slate-500">
+            {currentUser.hierarchyTitle || 'Docente'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canAccessGestion && (
-            <Link
-              href="/gestion"
-              className="bg-burgundy-900 hover:bg-burgundy-950 text-white font-black px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow active:scale-95 border border-lionGold-400/40"
-            >
-              <GraduationCap className="w-4 h-4 text-lionGold-400" />
-              <span>Gestión & Matrícula</span>
-            </Link>
-          )}
-
-          {canAccessGarita && (
-            <Link
-              href="/garita"
-              className="bg-lionGold-500 hover:bg-lionGold-400 text-burgundy-950 font-black px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow active:scale-95"
-            >
-              <ScanLine className="w-4 h-4" />
-              <span>Garita (Lector DNI)</span>
-            </Link>
-          )}
-
-          <button
-            onClick={() => {
-              logout();
-              router.push('/login');
-            }}
-            className="bg-burgundy-950/80 hover:bg-burgundy-800 text-white font-bold px-3.5 py-2 rounded-xl border border-lionGold-500/30 text-xs transition flex items-center gap-1.5 active:scale-95"
-          >
-            <LogOut className="w-3.5 h-3.5 text-lionGold-400" />
-            <span>Cerrar Sesión</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            router.push('/login');
+          }}
+          className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition flex items-center justify-center gap-2 self-start sm:self-auto shrink-0 cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Cerrar sesión</span>
+        </button>
       </div>
 
-      {/* Módulo de Gestión Académica para Coordinadores, Jefes de Normas y Director */}
-      {canAccessGestion && (
-        <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 text-white border-2 border-lionGold-500/50 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-lionGold-500 text-burgundy-950 flex items-center justify-center font-bold shadow shrink-0">
-              <GraduationCap className="w-6 h-6" />
+      {/* Accesos directos principales */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <Link
+          href="/notas"
+          className="bg-white rounded-2xl border border-slate-200 hover:border-burgundy-300 p-4 sm:p-5 flex items-center justify-between gap-3 transition group min-h-[88px]"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-xl bg-burgundy-900 text-white flex items-center justify-center shrink-0">
+              <Award className="w-6 h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-black text-white text-sm">Gestión Académica & Matrícula Whitman</h3>
-                <span className="bg-lionGold-500 text-burgundy-950 text-xs font-black px-2 py-0.5 rounded-full">
-                  Exclusivo {currentUser.hierarchyTitle || 'Dirección / Normas / Coordinación'}
-                </span>
-              </div>
-              <p className="text-xs text-burgundy-200 mt-0.5">
-                Crea alumnos, docentes, administra grados, distribuye alumnos en aulas y realiza cargas masivas.
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 group-hover:text-burgundy-900 transition">
+                Subir notas
+              </h2>
+              <p className="text-xs text-slate-500 truncate">Cursos y evaluaciones</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0" />
+        </Link>
+
+        <Link
+          href="/asistencia"
+          className="bg-white rounded-2xl border border-slate-200 hover:border-burgundy-300 p-4 sm:p-5 flex items-center justify-between gap-3 transition group min-h-[88px]"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+              <CalendarCheck className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 group-hover:text-burgundy-900 transition">
+                Asistencias
+              </h2>
+              <p className="text-xs text-slate-500 truncate">
+                {todayRecords.length} {todayRecords.length === 1 ? 'registro hoy' : 'registros hoy'}
               </p>
             </div>
           </div>
+          <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0" />
+        </Link>
+
+        {canAccessGestion && (
           <Link
             href="/gestion"
-            className="bg-lionGold-500 hover:bg-lionGold-400 text-burgundy-950 font-black px-5 py-2.5 rounded-xl text-xs transition shrink-0 flex items-center justify-center gap-2 shadow active:scale-95"
+            className="bg-white rounded-2xl border border-slate-200 hover:border-burgundy-300 p-4 sm:p-5 flex items-center justify-between gap-3 transition group min-h-[88px]"
           >
-            <GraduationCap className="w-4 h-4" />
-            <span>Abrir Módulo de Gestión</span>
-          </Link>
-        </div>
-      )}
-
-      {/* Módulo de Control de Garita Exclusivo para Normas y Dirección */}
-      {canAccessGarita && (
-        <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300/80 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-lionGold-500 text-burgundy-950 flex items-center justify-center font-bold shadow shrink-0">
-              <ScanLine className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-black text-slate-900 text-sm">Control de Garita y Portería (Pistola de Códigos)</h3>
-                <span className="bg-rose-100 text-rose-800 text-xs font-bold px-2 py-0.5 rounded-full">
-                  Exclusivo {currentUser.hierarchyTitle}
-                </span>
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-xl bg-lionGold-100 text-burgundy-950 border border-lionGold-300 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-6 h-6" />
               </div>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Módulo reservado para escaneo con lector físico de códigos de barra en carnets y DNI de 1,000 estudiantes.
-              </p>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-slate-900 group-hover:text-burgundy-900 transition">
+                  Gestión
+                </h2>
+                <p className="text-xs text-slate-500 truncate">Alumnos, aulas y cursos</p>
+              </div>
             </div>
-          </div>
+            <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0" />
+          </Link>
+        )}
+
+        {canAccessGarita && (
           <Link
             href="/garita"
-            className="bg-burgundy-900 hover:bg-burgundy-950 text-white font-black px-5 py-2.5 rounded-xl text-xs transition shrink-0 flex items-center justify-center gap-2 shadow active:scale-95"
+            className="bg-white rounded-2xl border border-slate-200 hover:border-burgundy-300 p-4 sm:p-5 flex items-center justify-between gap-3 transition group min-h-[88px]"
           >
-            <ScanLine className="w-4 h-4 text-lionGold-400" />
-            <span>Abrir Terminal de Garita</span>
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0">
+                <ScanLine className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-slate-900 group-hover:text-burgundy-900 transition">
+                  Garita
+                </h2>
+                <p className="text-xs text-slate-500 truncate">Lector de DNI</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0" />
           </Link>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* MÓDULO OPCIONAL DE ASISTENCIAS: VER SOLO SI SE DESEA */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all">
+      {/* Módulo desplegable de asistencias rápidas */}
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <button
           type="button"
           onClick={() => setShowAttendanceSection(!showAttendanceSection)}
-          className="w-full p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 transition text-left group"
+          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-slate-50 transition text-left cursor-pointer min-h-[68px]"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-burgundy-100 text-burgundy-900 flex items-center justify-center font-bold shrink-0">
-              <CalendarCheck className="w-5 h-5 text-burgundy-800" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-black text-slate-900 text-sm sm:text-base group-hover:text-burgundy-800 transition">
-                  Módulo de Asistencias & Control de Portería
-                </h3>
-                <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                  Opcional
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {showAttendanceSection
-                  ? 'Haz clic aquí para ocultar el panel de asistencias'
-                  : 'Despliega aquí para ver las asistencias de hoy o consultar por fecha, nombre y DNI'}
+          <div className="flex items-center gap-3 min-w-0">
+            <CalendarCheck className="w-5 h-5 text-burgundy-900 shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 truncate">
+                Consulta rápida de asistencias
+              </h2>
+              <p className="text-xs text-slate-500">
+                {todayRecords.length} registrados hoy • {todayFormattedText}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-              {todayRecords.length} registrados hoy
-            </span>
-            <div className="p-2 rounded-xl bg-slate-100 group-hover:bg-burgundy-100 text-slate-600 group-hover:text-burgundy-900 transition">
-              {showAttendanceSection ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-            </div>
+          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            {showAttendanceSection ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
           </div>
         </button>
 
         {showAttendanceSection && (
-          <div className="border-t border-slate-200 p-5 sm:p-6 bg-slate-50/60 space-y-6">
-            
-            {/* SUB-TABS DENTRO DEL MÓDULO DE ASISTENCIA */}
-            <div className="bg-white p-1 rounded-2xl border border-slate-200 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-1">
+          <div className="border-t border-slate-200 p-4 sm:p-5 bg-slate-50/50 space-y-4">
+            {/* Sub-tabs (scrollable en móvil) */}
+            <div className="flex overflow-x-auto gap-1 bg-slate-100 p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setAttendanceSubTab('hoy')}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                className={`flex-1 whitespace-nowrap min-h-11 py-2.5 px-3.5 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   attendanceSubTab === 'hoy'
-                    ? 'bg-burgundy-900 text-white shadow font-black'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-burgundy-900 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <CalendarCheck className="w-4 h-4 text-lionGold-400 shrink-0" />
-                <span>1. Asistencias de Hoy</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-black ${
-                  attendanceSubTab === 'hoy' ? 'bg-lionGold-500 text-burgundy-950' : 'bg-slate-100 text-slate-600'
-                }`}>
-                  {todayRecords.length}
-                </span>
+                <CalendarCheck className="w-4 h-4 shrink-0" />
+                <span>Hoy ({todayRecords.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAttendanceSubTab('consulta')}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                className={`flex-1 whitespace-nowrap min-h-11 py-2.5 px-3.5 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   attendanceSubTab === 'consulta'
-                    ? 'bg-burgundy-900 text-white shadow font-black'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-burgundy-900 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Search className="w-4 h-4 text-lionGold-400 shrink-0" />
-                <span>2. Consultar por Día & DNI</span>
+                <Search className="w-4 h-4 shrink-0" />
+                <span>Consultar</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAttendanceSubTab('diferencia')}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                className={`flex-1 whitespace-nowrap min-h-11 py-2.5 px-3.5 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   attendanceSubTab === 'diferencia'
-                    ? 'bg-burgundy-900 text-white shadow font-black'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-burgundy-900 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Scale className="w-4 h-4 text-lionGold-400 shrink-0" />
-                <span>3. Diferencia entre Días</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-black ${
-                  attendanceSubTab === 'diferencia' ? 'bg-lionGold-500 text-burgundy-950' : 'bg-emerald-100 text-emerald-800'
-                }`}>
-                  {countDifferencesTotal > 0 ? `${countDifferencesTotal} cambios` : 'Comparar'}
-                </span>
+                <Scale className="w-4 h-4 shrink-0" />
+                <span>Comparar ({countDifferencesTotal})</span>
               </button>
             </div>
 
-            {/* ------------------------------------------------------------------ */}
-            {/* SUB-TAB 1: ASISTENCIAS DEL DÍA (HOY)                              */}
-            {/* ------------------------------------------------------------------ */}
+            {/* SUB-TAB 1: HOY */}
             {attendanceSubTab === 'hoy' && (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <h4 className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-wide">
-                      Asistencias del Día • {todayFormattedText}
-                    </h4>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500">
-                      {todayRecords.length} ingresos registrados hoy
+                {/* Resumen numérico compacto */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Puntuales</span>
+                    <div className="text-2xl font-black text-emerald-700 mt-0.5">{todayPresent}</div>
+                    <span className="text-xs text-slate-500">
+                      {deltaPresent >= 0 ? `+${deltaPresent}` : deltaPresent} vs {previousRecordDate}
                     </span>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Tardanzas</span>
+                    <div className="text-2xl font-black text-amber-700 mt-0.5">{todayLate}</div>
+                    <span className="text-xs text-slate-500">
+                      {deltaLate >= 0 ? `+${deltaLate}` : deltaLate} vs {previousRecordDate}
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Total hoy</span>
+                    <div className="text-2xl font-black text-slate-900 mt-0.5">{todayTotal}</div>
+                    <span className="text-xs text-slate-500">
+                      {deltaTotal >= 0 ? `+${deltaTotal}` : deltaTotal} alumnos
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Asistencia</span>
+                    <div className="text-2xl font-black text-burgundy-900 mt-0.5">{todayRate}%</div>
+                    <span className="text-xs text-slate-500">
+                      {deltaRate >= 0 ? `+${deltaRate}%` : `${deltaRate}%`}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Acceso rápido a comparar vs día previo */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-200">
+                  <span className="text-sm text-slate-700">
+                    Día previo: <strong>{previousRecordDate}</strong> ({prevTotal} alumnos)
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCompareDateA(todayStr);
+                        setCompareDateB(previousRecordDate);
+                        setAttendanceSubTab('diferencia');
+                      }}
+                      className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-2.5 text-sm transition cursor-pointer"
+                    >
+                      Comparar días
+                    </button>
                     <Link
                       href="/asistencia"
-                      className="text-xs text-burgundy-800 font-bold hover:underline ml-2"
+                      className="bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-2.5 text-sm transition"
                     >
-                      Abrir Módulo Completo →
+                      Ver módulo completo
                     </Link>
                   </div>
                 </div>
 
-                {/* Métricas del Día de Hoy con Diferencia vs Día Anterior */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-                  <div className="bg-white p-4 rounded-xl shadow-xs border-l-4 border-emerald-600 border border-slate-200">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Puntuales Hoy</span>
-                    <div className="text-2xl font-black text-slate-800 mt-0.5">{todayPresent}</div>
-                    <div className="flex items-center gap-1 mt-1 text-xs font-bold">
-                      {deltaPresent >= 0 ? (
-                        <span className="inline-flex items-center text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-xs">
-                          <ArrowUpRight className="w-3.5 h-3.5 mr-0.5" />
-                          +{deltaPresent} vs día anterior
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded text-xs">
-                          <ArrowDownRight className="w-3.5 h-3.5 mr-0.5" />
-                          {deltaPresent} vs día anterior
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="bg-white p-4 rounded-xl shadow-xs border-l-4 border-amber-500 border border-slate-200">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Tardanzas Hoy</span>
-                    <div className="text-2xl font-black text-slate-800 mt-0.5">{todayLate}</div>
-                    <div className="flex items-center gap-1 mt-1 text-xs font-bold">
-                      {deltaLate <= 0 ? (
-                        <span className="inline-flex items-center text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-xs">
-                          <ArrowDownRight className="w-3.5 h-3.5 mr-0.5" />
-                          {deltaLate === 0 ? 'Sin variación' : `${deltaLate}`} vs día anterior
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded text-xs">
-                          <ArrowUpRight className="w-3.5 h-3.5 mr-0.5" />
-                          +{deltaLate} vs día anterior
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="bg-white p-4 rounded-xl shadow-xs border-l-4 border-burgundy-800 border border-slate-200">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Ingresos Totales</span>
-                    <div className="text-2xl font-black text-slate-800 mt-0.5">{todayTotal}</div>
-                    <div className="flex items-center gap-1 mt-1 text-xs font-bold">
-                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs ${
-                        deltaTotal >= 0 ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50'
-                      }`}>
-                        {deltaTotal >= 0 ? `+${deltaTotal}` : deltaTotal} alumnos vs anterior
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-burgundy-900 to-burgundy-800 text-white p-4 rounded-xl shadow-xs border border-lionGold-500/40">
-                    <span className="text-xs font-bold text-lionGold-300 uppercase">Ratio Asistencia</span>
-                    <div className="text-2xl font-black text-white mt-0.5">{todayRate}%</div>
-                    <div className="flex items-center gap-1 mt-1 text-xs font-bold">
-                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded ${
-                        deltaRate >= 0 ? 'text-lionGold-300 bg-burgundy-950/60' : 'text-rose-300 bg-burgundy-950/60'
-                      }`}>
-                        {deltaRate >= 0 ? `+${deltaRate}%` : `${deltaRate}%`} vs anterior
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Banner de acceso directo a la diferencia detallada entre días */}
-                <div className="bg-white p-3.5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-burgundy-50 text-burgundy-800 flex items-center justify-center font-bold">
-                      <Scale className="w-4 h-4" />
-                    </div>
-                    <span className="text-slate-700">
-                      Día previo de registro: <strong>{previousRecordDate}</strong> ({prevTotal} alumnos). Variación neta: <strong>{deltaTotal >= 0 ? `+${deltaTotal}` : deltaTotal} alumnos</strong>.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCompareDateA(todayStr);
-                      setCompareDateB(previousRecordDate);
-                      setAttendanceSubTab('diferencia');
-                    }}
-                    className="font-bold text-burgundy-800 hover:text-burgundy-950 hover:underline flex items-center gap-1 shrink-0 bg-burgundy-50 px-3 py-1.5 rounded-xl transition"
-                  >
-                    <span>Ver comparativa y diferencias alumno por alumno →</span>
-                  </button>
-                </div>
-
-                {/* Lista / Tabla de Asistencias del Día */}
-                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                {/* Registros de hoy: tarjetas en móvil, tabla en md+ */}
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
                   {todayRecords.length > 0 ? (
-                    <div className="overflow-x-auto max-h-72 overflow-y-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-xs border-b border-slate-200 sticky top-0 bg-slate-50">
-                          <tr>
-                            <th className="py-2.5 px-3.5">Estudiante</th>
-                            <th className="py-2.5 px-3.5">Nivel / Aula</th>
-                            <th className="py-2.5 px-3.5">Ingreso</th>
-                            <th className="py-2.5 px-3.5">Salida</th>
-                            <th className="py-2.5 px-3.5">Método</th>
-                            <th className="py-2.5 px-3.5">Estado</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                          {todayRecords.map((a) => (
-                            <tr key={a.id} className="hover:bg-slate-50/80 transition">
-                              <td className="py-2.5 px-3.5">
-                                <p className="font-bold text-slate-900">{a.userName}</p>
-                                <p className="text-xs text-slate-400 font-mono">DNI: {a.userDni}</p>
-                              </td>
-                              <td className="py-2.5 px-3.5">
-                                <span className="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs font-semibold">
-                                  {a.gradeOrClass}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3.5 font-mono">
-                                <span className="text-emerald-700 font-bold">🟢 {a.time}</span>
-                              </td>
-                              <td className="py-2.5 px-3.5 font-mono">
-                                {a.exitTime ? (
-                                  <span className="text-indigo-700 font-bold">🟠 {a.exitTime}</span>
-                                ) : (
-                                  <span className="text-slate-400 text-xs italic">Pendiente</span>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-3.5">
-                                <span className="text-xs font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">
-                                  {a.method}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3.5">
-                                <span
-                                  className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                                    a.status === 'PRESENTE'
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : a.status === 'TARDANZA'
-                                      ? 'bg-amber-100 text-amber-800'
-                                      : 'bg-rose-100 text-rose-800'
-                                  }`}
-                                >
-                                  {a.status}
-                                </span>
-                              </td>
+                    <>
+                      {/* Móvil: tarjetas */}
+                      <div className="md:hidden divide-y divide-slate-100 max-h-96 overflow-y-auto">
+                        {todayRecords.map((a) => (
+                          <div key={a.id} className="p-4 flex items-center justify-between gap-3">
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="text-sm font-bold text-slate-900 truncate">{a.userName}</p>
+                              <p className="text-xs text-slate-500 truncate">
+                                {a.gradeOrClass} • DNI {a.userDni}
+                              </p>
+                              <p className="text-xs font-mono text-slate-600">
+                                Ingreso: {a.time} • Salida: {a.exitTime || 'Pendiente'}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                                a.status === 'PRESENTE'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : a.status === 'TARDANZA'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-rose-100 text-rose-800'
+                              }`}
+                            >
+                              {a.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Desktop: tabla */}
+                      <div className="hidden md:block max-h-80 overflow-y-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-slate-50 text-slate-600 font-bold text-xs border-b border-slate-200 sticky top-0">
+                            <tr>
+                              <th className="py-3 px-4">Estudiante</th>
+                              <th className="py-3 px-4">Aula</th>
+                              <th className="py-3 px-4">Ingreso</th>
+                              <th className="py-3 px-4">Salida</th>
+                              <th className="py-3 px-4">Método</th>
+                              <th className="py-3 px-4">Estado</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-slate-700">
+                            {todayRecords.map((a) => (
+                              <tr key={a.id} className="hover:bg-slate-50 transition">
+                                <td className="py-3 px-4">
+                                  <p className="font-bold text-slate-900">{a.userName}</p>
+                                  <p className="text-xs text-slate-500 font-mono">{a.userDni}</p>
+                                </td>
+                                <td className="py-3 px-4 text-xs text-slate-600">{a.gradeOrClass}</td>
+                                <td className="py-3 px-4 font-mono text-emerald-700 font-semibold">{a.time}</td>
+                                <td className="py-3 px-4 font-mono text-slate-600">
+                                  {a.exitTime || <span className="text-slate-400">Pendiente</span>}
+                                </td>
+                                <td className="py-3 px-4 text-xs font-mono text-slate-500">{a.method}</td>
+                                <td className="py-3 px-4">
+                                  <span
+                                    className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                                      a.status === 'PRESENTE'
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : a.status === 'TARDANZA'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : 'bg-rose-100 text-rose-800'
+                                    }`}
+                                  >
+                                    {a.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   ) : (
-                    <div className="p-8 text-center text-slate-400 space-y-1">
-                      <Clock className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                      <p className="text-xs font-bold text-slate-600">Aún no hay ingresos marcados el día de hoy.</p>
-                      <p className="text-xs text-slate-400">
-                        Cuando los alumnos escaneen su carnet o DNI en la garita, aparecerán registrados aquí al instante.
+                    <div className="p-8 text-center space-y-2">
+                      <Clock className="w-8 h-8 mx-auto text-slate-300" />
+                      <p className="text-sm font-medium text-slate-600">
+                        Sin ingresos registrados hoy.
                       </p>
                     </div>
                   )}
@@ -867,32 +786,18 @@ export default function SecureDashboardPage() {
               </div>
             )}
 
-            {/* ------------------------------------------------------------------ */}
-            {/* SUB-TAB 2: CONSULTAR POR FECHA (DE QUÉ DÍA), NOMBRE Y DNI          */}
-            {/* ------------------------------------------------------------------ */}
+            {/* SUB-TAB 2: CONSULTAR */}
             {attendanceSubTab === 'consulta' && (
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                <div className="border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Search className="w-4 h-4 text-burgundy-800" />
-                    <h4 className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-wide">
-                      Revisar Asistencias por Fecha, Nombre o DNI
-                    </h4>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Filtra por cualquier fecha o busca directamente por nombre o número de DNI del alumno.
-                  </p>
-                </div>
-
-                {/* Controles de Búsqueda y Filtro de Fecha */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                  <div className="md:col-span-5 flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+                {/* Controles de filtro */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-6 flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
                     <button
                       type="button"
                       onClick={() => setAttendanceDateMode('HOY')}
-                      className={`px-3 py-1.5 rounded-lg transition ${
+                      className={`min-h-11 px-3 py-2 rounded-lg text-sm font-bold transition cursor-pointer ${
                         attendanceDateMode === 'HOY'
-                          ? 'bg-burgundy-900 text-white shadow-xs'
+                          ? 'bg-burgundy-900 text-white'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -901,63 +806,54 @@ export default function SecureDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setAttendanceDateMode('TODAS')}
-                      className={`px-3 py-1.5 rounded-lg transition ${
+                      className={`min-h-11 px-3 py-2 rounded-lg text-sm font-bold transition cursor-pointer ${
                         attendanceDateMode === 'TODAS'
-                          ? 'bg-burgundy-900 text-white shadow-xs'
+                          ? 'bg-burgundy-900 text-white'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Historial
                     </button>
-                    <div className="flex-1 flex items-center">
-                      <input
-                        type="date"
-                        value={attendanceCustomDate}
-                        onChange={(e) => {
-                          setAttendanceCustomDate(e.target.value);
-                          setAttendanceDateMode('CUSTOM');
-                        }}
-                        className={`w-full px-2 py-1 rounded-lg text-xs font-mono font-bold border transition ${
-                          attendanceDateMode === 'CUSTOM'
-                            ? 'bg-burgundy-900 text-white border-burgundy-950'
-                            : 'bg-white text-slate-700 border-slate-200'
-                        }`}
-                      />
-                    </div>
+                    <input
+                      type="date"
+                      value={attendanceCustomDate}
+                      onChange={(e) => {
+                        setAttendanceCustomDate(e.target.value);
+                        setAttendanceDateMode('CUSTOM');
+                      }}
+                      className={`flex-1 min-w-0 px-3 py-2.5 rounded-lg text-base sm:text-sm font-mono font-semibold border transition ${
+                        attendanceDateMode === 'CUSTOM'
+                          ? 'bg-burgundy-900 text-white border-burgundy-900'
+                          : 'bg-white text-slate-700 border-slate-200'
+                      }`}
+                    />
                   </div>
 
-                  <div className="md:col-span-7 relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <div className="md:col-span-6 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Buscar por Nombre o DNI del alumno (Ej: 61460126, Yoshua)..."
+                      placeholder="Buscar por nombre o DNI..."
                       value={attendanceSearchQuery}
                       onChange={(e) => setAttendanceSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-300 bg-white font-medium focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700"
+                      className="w-full pl-10 pr-10 py-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-burgundy-700"
                     />
                     {attendanceSearchQuery && (
                       <button
                         type="button"
                         onClick={() => setAttendanceSearchQuery('')}
-                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700"
+                        aria-label="Limpiar búsqueda"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+                <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>
-                    Mostrando {filteredAttendance.length} registro(s) para:{' '}
-                    <strong>
-                      {attendanceDateMode === 'HOY'
-                        ? `Hoy (${todayFormattedText})`
-                        : attendanceDateMode === 'CUSTOM'
-                        ? `Fecha ${attendanceCustomDate}`
-                        : 'Todo el Historial'}
-                    </strong>
-                    {attendanceSearchQuery && ` • Búsqueda: "${attendanceSearchQuery}"`}
+                    {filteredAttendance.length} {filteredAttendance.length === 1 ? 'registro' : 'registros'}
                   </span>
                   {(attendanceSearchQuery || attendanceDateMode !== 'HOY') && (
                     <button
@@ -966,74 +862,92 @@ export default function SecureDashboardPage() {
                         setAttendanceSearchQuery('');
                         setAttendanceDateMode('HOY');
                       }}
-                      className="text-burgundy-800 font-bold hover:underline"
+                      className="text-burgundy-800 font-bold hover:underline cursor-pointer"
                     >
-                      Restablecer filtros
+                      Limpiar filtros
                     </button>
                   )}
                 </div>
 
-                {/* Tabla de Resultados de la Consulta */}
+                {/* Resultados: tarjetas en móvil, tabla en md+ */}
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
                   {filteredAttendance.length > 0 ? (
-                    <div className="overflow-x-auto max-h-80 overflow-y-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-xs border-b border-slate-200 sticky top-0 bg-slate-50">
-                          <tr>
-                            <th className="py-2.5 px-3">Estudiante</th>
-                            <th className="py-2.5 px-3">Fecha</th>
-                            <th className="py-2.5 px-3">Nivel / Aula</th>
-                            <th className="py-2.5 px-3">Ingreso</th>
-                            <th className="py-2.5 px-3">Salida</th>
-                            <th className="py-2.5 px-3">Estado</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                          {filteredAttendance.slice(0, 50).map((a) => (
-                            <tr key={a.id} className="hover:bg-slate-50/80 transition">
-                              <td className="py-2 px-3">
-                                <p className="font-bold text-slate-900">{a.userName}</p>
-                                <p className="text-xs text-slate-400 font-mono">DNI: {a.userDni}</p>
-                              </td>
-                              <td className="py-2 px-3 font-mono text-xs text-slate-600">
-                                {a.date}
-                              </td>
-                              <td className="py-2 px-3">
-                                <span className="text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
-                                  {a.gradeOrClass}
-                                </span>
-                              </td>
-                              <td className="py-2 px-3 font-mono text-emerald-700 font-bold">
-                                {a.time}
-                              </td>
-                              <td className="py-2 px-3 font-mono text-indigo-700 font-bold">
-                                {a.exitTime || <span className="text-slate-400 text-xs italic font-normal">Pendiente</span>}
-                              </td>
-                              <td className="py-2 px-3">
-                                <span
-                                  className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                                    a.status === 'PRESENTE'
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : a.status === 'TARDANZA'
-                                      ? 'bg-amber-100 text-amber-800'
-                                      : 'bg-rose-100 text-rose-800'
-                                  }`}
-                                >
-                                  {a.status}
-                                </span>
-                              </td>
+                    <>
+                      <div className="md:hidden divide-y divide-slate-100 max-h-96 overflow-y-auto">
+                        {filteredAttendance.slice(0, 50).map((a) => (
+                          <div key={a.id} className="p-3.5 flex items-center justify-between gap-3">
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="text-sm font-bold text-slate-900 truncate">{a.userName}</p>
+                              <p className="text-xs text-slate-500">
+                                {a.date} • {a.gradeOrClass}
+                              </p>
+                              <p className="text-xs font-mono text-slate-600">
+                                {a.time} — {a.exitTime || 'Pendiente'}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                                a.status === 'PRESENTE'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : a.status === 'TARDANZA'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-rose-100 text-rose-800'
+                              }`}
+                            >
+                              {a.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="hidden md:block max-h-80 overflow-y-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-slate-50 text-slate-600 font-bold text-xs border-b border-slate-200 sticky top-0">
+                            <tr>
+                              <th className="py-3 px-4">Estudiante</th>
+                              <th className="py-3 px-4">Fecha</th>
+                              <th className="py-3 px-4">Aula</th>
+                              <th className="py-3 px-4">Ingreso</th>
+                              <th className="py-3 px-4">Salida</th>
+                              <th className="py-3 px-4">Estado</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-slate-700">
+                            {filteredAttendance.slice(0, 50).map((a) => (
+                              <tr key={a.id} className="hover:bg-slate-50 transition">
+                                <td className="py-2.5 px-4">
+                                  <p className="font-bold text-slate-900">{a.userName}</p>
+                                  <p className="text-xs text-slate-500 font-mono">{a.userDni}</p>
+                                </td>
+                                <td className="py-2.5 px-4 font-mono text-xs text-slate-600">{a.date}</td>
+                                <td className="py-2.5 px-4 text-xs text-slate-600">{a.gradeOrClass}</td>
+                                <td className="py-2.5 px-4 font-mono text-emerald-700 font-semibold">{a.time}</td>
+                                <td className="py-2.5 px-4 font-mono text-slate-600">
+                                  {a.exitTime || <span className="text-slate-400">Pendiente</span>}
+                                </td>
+                                <td className="py-2.5 px-4">
+                                  <span
+                                    className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                                      a.status === 'PRESENTE'
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : a.status === 'TARDANZA'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : 'bg-rose-100 text-rose-800'
+                                    }`}
+                                  >
+                                    {a.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   ) : (
-                    <div className="p-6 text-center text-slate-400 space-y-1">
-                      <p className="text-xs font-bold text-slate-600">
-                        No se encontraron registros para los criterios indicados.
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        Verifica la fecha seleccionada o los dígitos del DNI / nombres ingresados.
+                    <div className="p-8 text-center">
+                      <p className="text-sm font-medium text-slate-600">
+                        No se encontraron registros.
                       </p>
                     </div>
                   )}
@@ -1041,42 +955,23 @@ export default function SecureDashboardPage() {
               </div>
             )}
 
-            {/* ------------------------------------------------------------------ */}
-            {/* SUB-TAB 3: COMPARATIVA Y DIFERENCIA DE ASISTENCIAS ENTRE DÍAS      */}
-            {/* ------------------------------------------------------------------ */}
+            {/* SUB-TAB 3: COMPARAR DÍAS */}
             {attendanceSubTab === 'diferencia' && (
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-5">
-                <div className="border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Scale className="w-5 h-5 text-burgundy-800" />
-                    <h4 className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-wide">
-                      Comparativa y Diferencia de Asistencias entre Días
-                    </h4>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Compara la asistencia entre dos fechas para ver variación numérica (alumnos que aumentaron o disminuyeron), cambios de puntualidad y quiénes faltaron.
-                  </p>
-                </div>
-
-                {/* SELECTOR DE FECHAS A COMPARAR */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
-                  {/* Fecha 1 (Base) */}
-                  <div className="w-full md:w-5/12 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Día 1 (Fecha Base):
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+                {/* Selector de fechas */}
+                <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                  <div className="flex-1 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
+                    <label className="block text-xs font-semibold text-slate-500">
+                      Día 1 ({totalA} alumnos)
                     </label>
                     <input
                       type="date"
                       value={compareDateA}
                       onChange={(e) => setCompareDateA(e.target.value)}
-                      className="w-full font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:border-burgundy-700"
+                      className="w-full font-mono text-base sm:text-sm font-semibold px-3.5 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-burgundy-700"
                     />
-                    <span className="text-xs text-slate-400 mt-0.5 block font-medium">
-                      {totalA} alumnos registrados
-                    </span>
                   </div>
 
-                  {/* Botón Intercambiar */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1085,96 +980,82 @@ export default function SecureDashboardPage() {
                       setCompareDateB(temp);
                     }}
                     title="Intercambiar fechas"
-                    className="p-2.5 rounded-xl bg-burgundy-50 text-burgundy-900 hover:bg-burgundy-100 transition shadow-xs active:scale-95 shrink-0"
+                    aria-label="Intercambiar fechas"
+                    className="min-h-11 min-w-11 p-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center self-center shrink-0 cursor-pointer"
                   >
                     <ArrowRightLeft className="w-4 h-4" />
                   </button>
 
-                  {/* Fecha 2 (A Comparar) */}
-                  <div className="w-full md:w-5/12 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Día 2 (Fecha a Contrastar):
+                  <div className="flex-1 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
+                    <label className="block text-xs font-semibold text-slate-500">
+                      Día 2 ({totalB} alumnos)
                     </label>
                     <input
                       type="date"
                       value={compareDateB}
                       onChange={(e) => setCompareDateB(e.target.value)}
-                      className="w-full font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:border-burgundy-700"
+                      className="w-full font-mono text-base sm:text-sm font-semibold px-3.5 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-burgundy-700"
                     />
-                    <span className="text-xs text-slate-400 mt-0.5 block font-medium">
-                      {totalB} alumnos registrados
+                  </div>
+                </div>
+
+                {/* Resumen de diferencias */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Ingresos</span>
+                    <div
+                      className={`text-2xl font-black mt-0.5 ${
+                        diffTotalAB > 0 ? 'text-emerald-700' : diffTotalAB < 0 ? 'text-rose-700' : 'text-slate-800'
+                      }`}
+                    >
+                      {diffTotalAB > 0 ? `+${diffTotalAB}` : diffTotalAB}
+                    </div>
+                    <span className="text-xs text-slate-500">{totalA} vs {totalB}</span>
+                  </div>
+
+                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Puntuales</span>
+                    <div
+                      className={`text-2xl font-black mt-0.5 ${
+                        diffPresentAB > 0 ? 'text-emerald-700' : diffPresentAB < 0 ? 'text-rose-700' : 'text-slate-800'
+                      }`}
+                    >
+                      {diffPresentAB > 0 ? `+${diffPresentAB}` : diffPresentAB}
+                    </div>
+                    <span className="text-xs text-slate-500">{presentA} vs {presentB}</span>
+                  </div>
+
+                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Tardanzas</span>
+                    <div
+                      className={`text-2xl font-black mt-0.5 ${
+                        diffLateAB < 0 ? 'text-emerald-700' : diffLateAB > 0 ? 'text-amber-700' : 'text-slate-800'
+                      }`}
+                    >
+                      {diffLateAB > 0 ? `+${diffLateAB}` : diffLateAB}
+                    </div>
+                    <span className="text-xs text-slate-500">{lateA} vs {lateB}</span>
+                  </div>
+
+                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-500">Con cambios</span>
+                    <div className="text-2xl font-black text-burgundy-900 mt-0.5">{countDifferencesTotal}</div>
+                    <span className="text-xs text-slate-500">
+                      {countAbsentB} faltaron • {countNewB} nuevos
                     </span>
                   </div>
                 </div>
 
-                {/* TARJETAS RESUMEN DE LA DIFERENCIA ENTRE LOS DOS DÍAS */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Diferencia de Ingresos</span>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className={`text-2xl font-black ${
-                        diffTotalAB > 0 ? 'text-emerald-700' : diffTotalAB < 0 ? 'text-rose-700' : 'text-slate-800'
-                      }`}>
-                        {diffTotalAB > 0 ? `+${diffTotalAB}` : diffTotalAB}
-                      </span>
-                      <span className="text-xs text-slate-400 font-bold">alumnos</span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {totalA} (Día 1) vs {totalB} (Día 2)
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Diferencia de Puntuales</span>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className={`text-2xl font-black ${
-                        diffPresentAB > 0 ? 'text-emerald-700' : diffPresentAB < 0 ? 'text-rose-700' : 'text-slate-800'
-                      }`}>
-                        {diffPresentAB > 0 ? `+${diffPresentAB}` : diffPresentAB}
-                      </span>
-                      <span className="text-xs text-slate-400 font-bold">puntuales</span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {presentA} (Día 1) vs {presentB} (Día 2)
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Diferencia de Tardanzas</span>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className={`text-2xl font-black ${
-                        diffLateAB < 0 ? 'text-emerald-700' : diffLateAB > 0 ? 'text-amber-700' : 'text-slate-800'
-                      }`}>
-                        {diffLateAB > 0 ? `+${diffLateAB}` : diffLateAB}
-                      </span>
-                      <span className="text-xs text-slate-400 font-bold">tardanzas</span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {lateA} (Día 1) vs {lateB} (Día 2)
-                    </p>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-burgundy-900 to-burgundy-800 text-white p-4 rounded-xl shadow-xs border border-lionGold-500/40">
-                    <span className="text-xs font-bold text-lionGold-300 uppercase">Alumnos con Cambios</span>
-                    <div className="text-2xl font-black text-white mt-1">
-                      {countDifferencesTotal}
-                    </div>
-                    <p className="text-xs text-burgundy-200 mt-0.5">
-                      {countAbsentB} faltaron en Día 2 • {countNewB} nuevos en Día 2
-                    </p>
-                  </div>
-                </div>
-
-                {/* FILTROS RÁPIDOS Y BUSCADOR DE DIFERENCIAS */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {/* Filtros (scroll horizontal en móvil) y buscador */}
+                <div className="space-y-3">
+                  <div className="flex overflow-x-auto gap-2 pb-1">
                     <button
                       type="button"
                       onClick={() => setCompareDiffFilter('TODOS')}
-                      className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                      className={`whitespace-nowrap min-h-11 px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${
                         compareDiffFilter === 'TODOS'
                           ? 'bg-burgundy-900 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
                       Todos ({comparisonItems.length})
@@ -1182,188 +1063,207 @@ export default function SecureDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setCompareDiffFilter('SOLO_DIFERENCIAS')}
-                      className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                      className={`whitespace-nowrap min-h-11 px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${
                         compareDiffFilter === 'SOLO_DIFERENCIAS'
                           ? 'bg-burgundy-900 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
-                      Solo con Diferencias ({countDifferencesTotal})
+                      Diferencias ({countDifferencesTotal})
                     </button>
                     <button
                       type="button"
                       onClick={() => setCompareDiffFilter('FALTARON_B')}
-                      className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                      className={`whitespace-nowrap min-h-11 px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${
                         compareDiffFilter === 'FALTARON_B'
                           ? 'bg-rose-700 text-white'
                           : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
                       }`}
                     >
-                      🔴 Faltaron en Día 2 ({countAbsentB})
+                      Faltaron Día 2 ({countAbsentB})
                     </button>
                     <button
                       type="button"
                       onClick={() => setCompareDiffFilter('NUEVOS_B')}
-                      className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                      className={`whitespace-nowrap min-h-11 px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${
                         compareDiffFilter === 'NUEVOS_B'
                           ? 'bg-emerald-700 text-white'
                           : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                       }`}
                     >
-                      🟢 Asistieron solo en Día 2 ({countNewB})
+                      Solo Día 2 ({countNewB})
                     </button>
                     <button
                       type="button"
                       onClick={() => setCompareDiffFilter('CAMBIO_PUNTUALIDAD')}
-                      className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                      className={`whitespace-nowrap min-h-11 px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${
                         compareDiffFilter === 'CAMBIO_PUNTUALIDAD'
                           ? 'bg-amber-700 text-white'
                           : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
                       }`}
                     >
-                      ⚠️ Varió Puntualidad ({countChangedPunctuality})
+                      Puntualidad ({countChangedPunctuality})
                     </button>
                   </div>
 
                   <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Filtrar por nombre o DNI de alumno..."
+                      placeholder="Buscar por nombre o DNI..."
                       value={compareSearchQuery}
                       onChange={(e) => setCompareSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-300 bg-white font-medium focus:outline-none focus:border-burgundy-700"
+                      className="w-full pl-10 pr-10 py-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-burgundy-700"
                     />
                     {compareSearchQuery && (
                       <button
                         type="button"
                         onClick={() => setCompareSearchQuery('')}
-                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700"
+                        aria-label="Limpiar búsqueda"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* TABLA COMPARATIVA ALUMNO POR ALUMNO */}
-                <div className="rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+                {/* Lista comparativa: tarjetas en móvil, tabla en md+ */}
+                <div className="rounded-xl border border-slate-200 overflow-hidden">
                   {filteredComparison.length > 0 ? (
-                    <div className="overflow-x-auto max-h-80 overflow-y-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-xs border-b border-slate-200 sticky top-0 bg-slate-50">
-                          <tr>
-                            <th className="py-2.5 px-3">Estudiante</th>
-                            <th className="py-2.5 px-3">Aula</th>
-                            <th className="py-2.5 px-3">Día 1 ({compareDateA})</th>
-                            <th className="py-2.5 px-3">Día 2 ({compareDateB})</th>
-                            <th className="py-2.5 px-3">Diferencia</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                          {filteredComparison.map((item) => (
-                            <tr key={item.dni} className="hover:bg-slate-50/80 transition">
-                              <td className="py-2 px-3">
-                                <p className="font-bold text-slate-900">{item.name}</p>
-                                <p className="text-xs text-slate-400 font-mono">DNI: {item.dni}</p>
-                              </td>
-                              <td className="py-2 px-3">
-                                <span className="text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
-                                  {item.gradeOrClass}
+                    <>
+                      <div className="md:hidden divide-y divide-slate-100 max-h-96 overflow-y-auto">
+                        {filteredComparison.map((item) => (
+                          <div key={item.dni} className="p-3.5 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-slate-900 truncate">{item.name}</p>
+                                <p className="text-xs text-slate-500">{item.gradeOrClass} • {item.dni}</p>
+                              </div>
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-full border shrink-0 ${item.badgeClass}`}>
+                                {item.label}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                              <div className="bg-slate-50 rounded-lg p-2">
+                                <span className="text-slate-500 block">Día 1</span>
+                                <span className="font-semibold text-slate-800">
+                                  {item.recordA ? `${item.recordA.status} (${item.recordA.time})` : 'No registró'}
                                 </span>
-                              </td>
-                              <td className="py-2 px-3">
-                                {item.recordA ? (
-                                  <div className="flex items-center gap-1.5">
-                                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${
-                                      item.recordA.status === 'PRESENTE'
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : 'bg-amber-100 text-amber-800'
-                                    }`}>
-                                      {item.recordA.status}
-                                    </span>
-                                    <span className="font-mono text-xs text-slate-500">({item.recordA.time})</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-slate-400 text-xs italic">No registró</span>
-                                )}
-                              </td>
-                              <td className="py-2 px-3">
-                                {item.recordB ? (
-                                  <div className="flex items-center gap-1.5">
-                                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${
-                                      item.recordB.status === 'PRESENTE'
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : 'bg-amber-100 text-amber-800'
-                                    }`}>
-                                      {item.recordB.status}
-                                    </span>
-                                    <span className="font-mono text-xs text-slate-500">({item.recordB.time})</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-rose-600 font-bold text-xs">No registró</span>
-                                )}
-                              </td>
-                              <td className="py-2 px-3">
-                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${item.badgeClass}`}>
-                                  {item.label}
+                              </div>
+                              <div className="bg-slate-50 rounded-lg p-2">
+                                <span className="text-slate-500 block">Día 2</span>
+                                <span className="font-semibold text-slate-800">
+                                  {item.recordB ? `${item.recordB.status} (${item.recordB.time})` : 'No registró'}
                                 </span>
-                              </td>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="hidden md:block max-h-80 overflow-y-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-slate-50 text-slate-600 font-bold text-xs border-b border-slate-200 sticky top-0">
+                            <tr>
+                              <th className="py-3 px-4">Estudiante</th>
+                              <th className="py-3 px-4">Aula</th>
+                              <th className="py-3 px-4">Día 1 ({compareDateA})</th>
+                              <th className="py-3 px-4">Día 2 ({compareDateB})</th>
+                              <th className="py-3 px-4">Diferencia</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-slate-700">
+                            {filteredComparison.map((item) => (
+                              <tr key={item.dni} className="hover:bg-slate-50 transition">
+                                <td className="py-2.5 px-4">
+                                  <p className="font-bold text-slate-900">{item.name}</p>
+                                  <p className="text-xs text-slate-500 font-mono">{item.dni}</p>
+                                </td>
+                                <td className="py-2.5 px-4 text-xs text-slate-600">{item.gradeOrClass}</td>
+                                <td className="py-2.5 px-4 text-xs">
+                                  {item.recordA ? (
+                                    <span>
+                                      <strong>{item.recordA.status}</strong> ({item.recordA.time})
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400">No registró</span>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-4 text-xs">
+                                  {item.recordB ? (
+                                    <span>
+                                      <strong>{item.recordB.status}</strong> ({item.recordB.time})
+                                    </span>
+                                  ) : (
+                                    <span className="text-rose-600 font-semibold">No registró</span>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-4">
+                                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${item.badgeClass}`}>
+                                    {item.label}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   ) : (
-                    <div className="p-8 text-center text-slate-400 space-y-1">
-                      <p className="text-xs font-bold text-slate-600">
-                        No hay alumnos que coincidan con el filtro seleccionado.
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        Intenta con otro filtro de diferencias o verifica las fechas seleccionadas.
+                    <div className="p-8 text-center">
+                      <p className="text-sm font-medium text-slate-600">
+                        Sin alumnos para el filtro seleccionado.
                       </p>
                     </div>
                   )}
                 </div>
               </div>
             )}
-
           </div>
         )}
       </div>
 
-      {/* 4. MEJORES PUNTAJES DE SIMULACROS (SIEMPRE VISIBLE EN EL DASHBOARD) */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+      {/* Mejores puntajes */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-lionGold-500" />
-            <h3 className="font-bold text-slate-900 text-sm">Mejores Puntajes de Simulacros</h3>
+            <Trophy className="w-5 h-5 text-lionGold-500 shrink-0" />
+            <h2 className="text-base font-bold text-slate-900">Mejores puntajes</h2>
           </div>
-          <Link href="/notas" className="text-xs text-burgundy-800 font-bold hover:underline">
-            Ver todas las notas →
+          <Link href="/notas" className="text-sm text-burgundy-900 font-bold hover:underline">
+            Ver notas
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          {topGrades.length > 0 ? (
-            topGrades.map((g, idx) => (
-              <div key={g.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                <div>
-                  <p className="font-bold text-xs text-slate-800">#{idx + 1} {g.userName}</p>
-                  <p className="text-xs text-burgundy-700 font-semibold">{g.course} • {g.title}</p>
+
+        {topGrades.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {topGrades.map((g, idx) => (
+              <div
+                key={g.id}
+                className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-bold text-sm text-slate-900 truncate">
+                    #{idx + 1} {g.userName}
+                  </p>
+                  <p className="text-xs text-slate-500 truncate">
+                    {g.course} • {g.title}
+                  </p>
                 </div>
-                <span className="text-xs font-black text-emerald-700 bg-emerald-100/70 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                <span className="text-sm font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
                   {g.score.toFixed(1)} / 20
                 </span>
               </div>
-            ))
-          ) : (
-            <p className="text-xs text-slate-400 py-6 text-center col-span-2">
-              Aún no hay evaluaciones registradas en el ciclo.
-            </p>
-          )}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="py-6 text-center space-y-2">
+            <Trophy className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm text-slate-500">Sin evaluaciones registradas aún.</p>
+          </div>
+        )}
       </div>
-
     </div>
   );
 }

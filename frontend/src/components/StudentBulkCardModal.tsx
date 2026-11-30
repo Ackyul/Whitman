@@ -53,56 +53,52 @@ export const StudentBulkCardModal: React.FC<StudentBulkCardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 animate-in fade-in overflow-y-auto print:p-0 print:bg-white print:static">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden print:max-w-none print:max-h-none print:shadow-none print:border-none">
+    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-5 overflow-y-auto print:p-0 print:bg-white print:static">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden print:max-w-none print:max-h-none print:shadow-none print:border-none">
         
         {/* Cabecera (Oculta al imprimir) */}
-        <div className="p-4 sm:p-5 border-b border-slate-200 bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 text-white flex items-center justify-between shrink-0 print:hidden">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-lionGold-500/20 border border-lionGold-500/40 flex items-center justify-center text-lionGold-400">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-serif font-black text-base sm:text-lg text-white">
-                Impresión Masiva de Carnets • {classroomTitle}
-              </h3>
-              <p className="text-xs text-slate-300">
-                {students.length} carnets listos para imprimir en hoja A4 (frente)
-              </p>
-            </div>
+        <div className="p-4 sm:p-5 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0 print:hidden">
+          <div className="min-w-0">
+            <h3 className="font-bold text-base sm:text-lg text-slate-900 truncate">
+              Carnets · {classroomTitle}
+            </h3>
+            <p className="text-xs text-slate-500">
+              {students.length} carnets listos para imprimir
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handlePrint}
               disabled={loading}
-              className="px-4 py-2 bg-lionGold-500 text-burgundy-950 rounded-xl text-xs font-black hover:bg-lionGold-400 transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+              className="hidden sm:inline-flex items-center gap-1.5 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-2.5 min-h-11 text-sm transition disabled:opacity-50"
             >
               <Printer className="w-4 h-4" />
-              <span>Imprimir Todo ({students.length})</span>
+              <span>Imprimir ({students.length})</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
+              aria-label="Cerrar"
+              className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
         {/* Lista de Carnets en Rejilla */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100/70 print:bg-white print:p-2 print:overflow-visible">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50 print:bg-white print:p-2 print:overflow-visible">
           {loading ? (
-            <div className="py-16 text-center text-xs text-slate-500 space-y-2">
-              <div className="animate-spin w-8 h-8 border-3 border-burgundy-800 border-t-transparent rounded-full mx-auto" />
-              <p className="font-bold">Generando códigos QR oficiales para los alumnos...</p>
+            <div className="py-12 text-center text-sm text-slate-500 space-y-2">
+              <div className="animate-spin w-8 h-8 border-4 border-burgundy-900 border-t-transparent rounded-full mx-auto" />
+              <p className="font-semibold">Generando códigos QR...</p>
             </div>
           ) : students.length === 0 ? (
-            <div className="py-12 text-center text-slate-400">
-              <IdCard className="w-12 h-12 mx-auto text-slate-300 mb-2" />
-              <p className="text-sm font-bold">No hay alumnos asignados a esta aula.</p>
+            <div className="py-12 text-center text-slate-500">
+              <IdCard className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+              <p className="text-sm font-semibold">No hay alumnos en esta aula.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 print:grid-cols-2 print:gap-3">
@@ -188,14 +184,22 @@ export const StudentBulkCardModal: React.FC<StudentBulkCardModalProps> = ({
         </div>
 
         {/* Footer Modal */}
-        <div className="p-3 sm:p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-500 print:hidden">
-          <span>Se ajusta automáticamente al formato de impresión A4.</span>
+        <div className="p-4 border-t border-slate-200 bg-white flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 shrink-0 print:hidden">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-200 text-slate-700 font-bold rounded-lg hover:bg-slate-300 transition cursor-pointer text-xs"
+            className="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition"
           >
             Cerrar
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={loading}
+            className="w-full sm:hidden bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <Printer className="w-4 h-4" />
+            <span>Imprimir ({students.length})</span>
           </button>
         </div>
 

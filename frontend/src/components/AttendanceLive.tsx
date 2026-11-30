@@ -12,25 +12,16 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  HelpCircle,
-  UserCheck,
-  Flame,
   Save,
   LogIn,
   LogOut,
   CalendarCheck,
   ShieldCheck,
   Search,
-  Building,
-  School,
   ClipboardList,
-  Calendar,
   X,
-  SlidersHorizontal,
   Scale,
   ArrowRightLeft,
-  ArrowUpRight,
-  ArrowDownRight,
 } from 'lucide-react';
 import {
   fetchAttendanceScheduleApi,
@@ -46,13 +37,52 @@ interface AttendanceLiveProps {
   onRefresh: () => void;
 }
 
+const statusLabel = (status: AttendanceStatus) => {
+  switch (status) {
+    case 'PRESENTE':
+      return 'Puntual';
+    case 'TARDANZA':
+      return 'Tardanza';
+    case 'FALTA':
+      return 'Falta';
+    case 'JUSTIFICADO':
+      return 'Justificado';
+  }
+};
+
+const statusPillClass = (status: AttendanceStatus) => {
+  switch (status) {
+    case 'PRESENTE':
+      return 'bg-emerald-100 text-emerald-900';
+    case 'TARDANZA':
+      return 'bg-amber-100 text-amber-900';
+    case 'FALTA':
+      return 'bg-rose-100 text-rose-900';
+    case 'JUSTIFICADO':
+      return 'bg-blue-100 text-blue-900';
+  }
+};
+
+const statusDotClass = (status: AttendanceStatus) => {
+  switch (status) {
+    case 'PRESENTE':
+      return 'bg-emerald-600';
+    case 'TARDANZA':
+      return 'bg-amber-500';
+    case 'FALTA':
+      return 'bg-rose-600';
+    case 'JUSTIFICADO':
+      return 'bg-blue-600';
+  }
+};
+
 export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
   records,
   students,
   stats,
   onRefresh,
 }) => {
-  // Pestaña activa: 'horarios', 'registros' o 'diferencia'
+  // Pestaña activa: 'registros', 'diferencia' o 'horarios'
   const [activeTab, setActiveTab] = useState<'horarios' | 'registros' | 'diferencia'>('registros');
 
   // Estados de comparación de diferencia entre días
@@ -62,7 +92,9 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
     d.setDate(d.getDate() - 1);
     return d.toISOString().split('T')[0];
   });
-  const [compareDiffFilter, setCompareDiffFilter] = useState<'TODOS' | 'SOLO_DIFERENCIAS' | 'FALTARON_B' | 'NUEVOS_B' | 'CAMBIO_PUNTUALIDAD'>('TODOS');
+  const [compareDiffFilter, setCompareDiffFilter] = useState<
+    'TODOS' | 'SOLO_DIFERENCIAS' | 'FALTARON_B' | 'NUEVOS_B' | 'CAMBIO_PUNTUALIDAD'
+  >('TODOS');
   const [compareSearchQuery, setCompareSearchQuery] = useState('');
 
   // Configuración de Horarios de Asistencia
@@ -74,7 +106,10 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
     exitEnd: '15:00',
   });
   const [savingSchedule, setSavingSchedule] = useState(false);
-  const [scheduleFeedback, setScheduleFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [scheduleFeedback, setScheduleFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Estados de Búsqueda y Filtros en la vista de Registros
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,7 +118,6 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
   const [dateFilterMode, setDateFilterMode] = useState<'HOY' | 'TODAS' | 'CUSTOM'>('HOY');
   const [customDate, setCustomDate] = useState(() => new Date().toISOString().split('T')[0]);
 
-  // Cargar configuración de horarios al montar
   useEffect(() => {
     fetchAttendanceScheduleApi()
       .then((data) => {
@@ -92,11 +126,9 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
       .catch((err) => console.error('Error cargando horario de asistencia:', err));
   }, []);
 
-  // Determinar fecha de hoy en Perú
   const todayStr = new Date().toISOString().split('T')[0];
   const todayRecordsCount = records.filter((r) => r.date === todayStr).length;
 
-  // Determinar en qué modo estamos en este momento según la hora actual
   const getCurrentMode = () => {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
@@ -105,37 +137,32 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
 
     if (current >= schedule.entryStart && current <= schedule.entryEnd) {
       return {
-        label: 'ENTRADA PUNTUAL ACTIVA',
-        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-        desc: `Alumnos marcando ahora quedan como PUNTUAL (hasta las ${schedule.entryEnd})`,
+        label: `Entrada puntual (hasta ${schedule.entryEnd})`,
+        badgeColor: 'bg-emerald-50 text-emerald-900 border-emerald-200',
         icon: LogIn,
       };
     } else if (current > schedule.entryEnd && current <= schedule.entryTolerance) {
       return {
-        label: 'ENTRADA CON TARDANZA ACTIVA',
-        badgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
-        desc: `Alumnos marcando ahora quedan con TARDANZA (tolerancia hasta las ${schedule.entryTolerance})`,
+        label: `Tolerancia / tardanza (hasta ${schedule.entryTolerance})`,
+        badgeColor: 'bg-amber-50 text-amber-900 border-amber-200',
         icon: Clock,
       };
     } else if (current >= schedule.exitStart && current <= schedule.exitEnd) {
       return {
-        label: 'SALIDA DE ALUMNOS ACTIVA',
-        badgeColor: 'bg-indigo-100 text-indigo-900 border-indigo-300',
-        desc: `Alumnos marcando ahora registran su HORA DE SALIDA (hasta las ${schedule.exitEnd})`,
+        label: `Salida activa (hasta ${schedule.exitEnd})`,
+        badgeColor: 'bg-indigo-50 text-indigo-900 border-indigo-200',
         icon: LogOut,
       };
     } else if (current > schedule.entryTolerance && current < schedule.exitStart) {
       return {
-        label: 'HORARIO DE CLASES REGULAR',
-        badgeColor: 'bg-slate-100 text-slate-700 border-slate-300',
-        desc: `Fuera del horario de entrada matutino. Marcados pendientes se gestionan automáticamente.`,
+        label: 'Horario de clases',
+        badgeColor: 'bg-slate-50 text-slate-700 border-slate-200',
         icon: CalendarCheck,
       };
     } else {
       return {
-        label: 'MODO AUTOMÁTICO ACTIVO',
-        badgeColor: 'bg-slate-100 text-slate-700 border-slate-300',
-        desc: `El sistema asigna Entrada o Salida inteligentemente al pasar el carnet o DNI.`,
+        label: 'Modo automático',
+        badgeColor: 'bg-slate-50 text-slate-700 border-slate-200',
         icon: ShieldCheck,
       };
     }
@@ -143,7 +170,6 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
 
   const currentMode = getCurrentMode();
 
-  // Guardar configuración de horarios en base de datos Neon
   const handleSaveSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingSchedule(true);
@@ -152,13 +178,13 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
       await saveAttendanceScheduleApi(schedule);
       setScheduleFeedback({
         type: 'success',
-        message: '¡Horarios de entrada y salida actualizados y guardados en Neon DB!',
+        message: 'Horarios guardados correctamente.',
       });
       setTimeout(() => setScheduleFeedback(null), 4000);
     } catch (err: any) {
       setScheduleFeedback({
         type: 'error',
-        message: err.message || 'Error al guardar los horarios',
+        message: err.message || 'Error al guardar los horarios.',
       });
     } finally {
       setSavingSchedule(false);
@@ -174,7 +200,6 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
     }
   };
 
-  // Filtrado de registros en la vista dedicada
   const filteredRecords = records.filter((r) => {
     if (dateFilterMode === 'HOY' && r.date !== todayStr) return false;
     if (dateFilterMode === 'CUSTOM' && r.date !== customDate) return false;
@@ -191,38 +216,16 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
     return true;
   });
 
-  const getStatusBadge = (status: AttendanceStatus) => {
-    switch (status) {
-      case 'PRESENTE':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            PRESENTE
-          </span>
-        );
-      case 'TARDANZA':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
-            TARDANZA
-          </span>
-        );
-      case 'FALTA':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
-            <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-            FALTA
-          </span>
-        );
-      case 'JUSTIFICADO':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">
-            <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
-            JUSTIFICADO
-          </span>
-        );
-    }
-  };
+  const renderStatusPill = (status: AttendanceStatus) => (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${statusPillClass(
+        status
+      )}`}
+    >
+      <span className={`w-2 h-2 rounded-full ${statusDotClass(status)}`} />
+      {statusLabel(status)}
+    </span>
+  );
 
   // Comparativa detallada entre Fecha A y Fecha B
   const recordsCompareA = records.filter((a) => a.date === compareDateA);
@@ -242,7 +245,9 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
 
   const studentMapA = new Map(recordsCompareA.map((r) => [r.userDni, r]));
   const studentMapB = new Map(recordsCompareB.map((r) => [r.userDni, r]));
-  const allCompareDnis = Array.from(new Set([...Array.from(studentMapA.keys()), ...Array.from(studentMapB.keys())]));
+  const allCompareDnis = Array.from(
+    new Set([...Array.from(studentMapA.keys()), ...Array.from(studentMapB.keys())])
+  );
 
   interface StudentDayDiff {
     dni: string;
@@ -251,7 +256,13 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
     level: string;
     recordA?: (typeof recordsCompareA)[0];
     recordB?: (typeof recordsCompareB)[0];
-    type: 'IGUAL' | 'FALTO_EN_B' | 'NUEVO_EN_B' | 'MEJORO_A_PUNTUAL' | 'PASO_A_TARDANZA' | 'OTRO_CAMBIO';
+    type:
+      | 'IGUAL'
+      | 'FALTO_EN_B'
+      | 'NUEVO_EN_B'
+      | 'MEJORO_A_PUNTUAL'
+      | 'PASO_A_TARDANZA'
+      | 'OTRO_CAMBIO';
     label: string;
     badgeClass: string;
   }
@@ -274,8 +285,8 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
         recordA: recA,
         recordB: undefined,
         type: 'FALTO_EN_B',
-        label: `Faltó en Día 2 (${compareDateB})`,
-        badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
+        label: 'Faltó en Día 2',
+        badgeClass: 'bg-rose-100 text-rose-900',
       };
     }
 
@@ -288,8 +299,8 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
         recordA: undefined,
         recordB: recB,
         type: 'NUEVO_EN_B',
-        label: `Asistió solo en Día 2 (${compareDateB})`,
-        badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        label: 'Solo en Día 2',
+        badgeClass: 'bg-emerald-100 text-emerald-900',
       };
     }
 
@@ -303,8 +314,8 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
           recordA: recA,
           recordB: recB,
           type: 'IGUAL',
-          label: `Mantuvo ${recA.status}`,
-          badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+          label: 'Sin cambios',
+          badgeClass: 'bg-slate-100 text-slate-700',
         };
       }
       if (recA.status === 'TARDANZA' && recB.status === 'PRESENTE') {
@@ -316,8 +327,8 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
           recordA: recA,
           recordB: recB,
           type: 'MEJORO_A_PUNTUAL',
-          label: 'Mejoró a Puntual',
-          badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+          label: 'Mejoró a puntual',
+          badgeClass: 'bg-emerald-100 text-emerald-900',
         };
       }
       if (recA.status === 'PRESENTE' && recB.status === 'TARDANZA') {
@@ -329,8 +340,8 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
           recordA: recA,
           recordB: recB,
           type: 'PASO_A_TARDANZA',
-          label: 'Pasó a Tardanza',
-          badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
+          label: 'Pasó a tardanza',
+          badgeClass: 'bg-amber-100 text-amber-900',
         };
       }
       return {
@@ -341,8 +352,8 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
         recordA: recA,
         recordB: recB,
         type: 'OTRO_CAMBIO',
-        label: `${recA.status} ➔ ${recB.status}`,
-        badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+        label: `${statusLabel(recA.status)} → ${statusLabel(recB.status)}`,
+        badgeClass: 'bg-indigo-100 text-indigo-900',
       };
     }
 
@@ -353,7 +364,7 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
       level,
       type: 'IGUAL',
       label: 'Sin cambios',
-      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+      badgeClass: 'bg-slate-100 text-slate-700',
     };
   });
 
@@ -361,7 +372,13 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
     if (compareDiffFilter === 'SOLO_DIFERENCIAS' && item.type === 'IGUAL') return false;
     if (compareDiffFilter === 'FALTARON_B' && item.type !== 'FALTO_EN_B') return false;
     if (compareDiffFilter === 'NUEVOS_B' && item.type !== 'NUEVO_EN_B') return false;
-    if (compareDiffFilter === 'CAMBIO_PUNTUALIDAD' && item.type !== 'MEJORO_A_PUNTUAL' && item.type !== 'PASO_A_TARDANZA') return false;
+    if (
+      compareDiffFilter === 'CAMBIO_PUNTUALIDAD' &&
+      item.type !== 'MEJORO_A_PUNTUAL' &&
+      item.type !== 'PASO_A_TARDANZA'
+    ) {
+      return false;
+    }
 
     if (compareSearchQuery.trim()) {
       const q = compareSearchQuery.toLowerCase().trim();
@@ -376,445 +393,201 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
 
   const countAbsentB = comparisonItems.filter((i) => i.type === 'FALTO_EN_B').length;
   const countNewB = comparisonItems.filter((i) => i.type === 'NUEVO_EN_B').length;
-  const countChangedPunctuality = comparisonItems.filter((i) => i.type === 'MEJORO_A_PUNTUAL' || i.type === 'PASO_A_TARDANZA').length;
+  const countChangedPunctuality = comparisonItems.filter(
+    (i) => i.type === 'MEJORO_A_PUNTUAL' || i.type === 'PASO_A_TARDANZA'
+  ).length;
   const countDifferencesTotal = comparisonItems.filter((i) => i.type !== 'IGUAL').length;
 
-  const hasActiveFilters = searchQuery.trim() !== '' || filterLevel !== 'TODOS' || filterStatus !== 'TODOS' || dateFilterMode !== 'HOY';
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    filterLevel !== 'TODOS' ||
+    filterStatus !== 'TODOS' ||
+    dateFilterMode !== 'HOY';
 
   return (
-    <div className="space-y-6">
-      
-      {/* NAVEGACIÓN: 1. HORARIOS VS 2. REGISTROS VS 3. DIFERENCIA ENTRE DÍAS */}
-      <div className="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 flex-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('horarios')}
-            className={`py-3 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
-              activeTab === 'horarios'
-                ? 'bg-burgundy-900 text-white shadow font-black'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Clock className="w-4 h-4 text-lionGold-400 shrink-0" />
-            <span>1. Horarios de Control</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('registros')}
-            className={`py-3 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
-              activeTab === 'registros'
-                ? 'bg-burgundy-900 text-white shadow font-black'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <ClipboardList className="w-4 h-4 text-lionGold-400 shrink-0" />
-            <span>2. Registro de Asistencias</span>
-            <span
-              className={`text-xs px-2 py-0.5 rounded-full font-black ml-1 ${
-                activeTab === 'registros'
-                  ? 'bg-lionGold-500 text-burgundy-950'
-                  : 'bg-burgundy-100 text-burgundy-900'
-              }`}
-            >
-              {todayRecordsCount} hoy
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('diferencia')}
-            className={`py-3 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
-              activeTab === 'diferencia'
-                ? 'bg-burgundy-900 text-white shadow font-black'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Scale className="w-4 h-4 text-lionGold-400 shrink-0" />
-            <span>3. Diferencia entre Días</span>
-            <span
-              className={`text-xs px-2 py-0.5 rounded-full font-black ml-1 ${
-                activeTab === 'diferencia'
-                  ? 'bg-lionGold-500 text-burgundy-950'
-                  : 'bg-emerald-100 text-emerald-800'
-              }`}
-            >
-              {countDifferencesTotal > 0 ? `${countDifferencesTotal} cambios` : 'Comparar'}
-            </span>
-          </button>
+    <div className="space-y-4">
+      {/* Resumen compacto de hoy */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <p className="text-xs text-slate-500">Puntuales hoy</p>
+          <p className="text-2xl font-black text-emerald-700 mt-1">
+            {stats?.todayAttendance.present ?? 0}
+          </p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <p className="text-xs text-slate-500">Tardanzas hoy</p>
+          <p className="text-2xl font-black text-amber-700 mt-1">
+            {stats?.todayAttendance.late ?? 0}
+          </p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <p className="text-xs text-slate-500">Marcados hoy</p>
+          <p className="text-2xl font-black text-slate-900 mt-1">
+            {stats?.todayAttendance.totalMarked ?? 0}
+          </p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <p className="text-xs text-slate-500">Asistencia</p>
+          <p className="text-2xl font-black text-burgundy-900 mt-1">
+            {stats?.todayAttendance.attendanceRate ?? 0}%
+          </p>
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* SECCIÓN 1: HORARIOS DE CONTROL (ENTRADA Y SALIDA)        */}
-      {/* ======================================================== */}
-      {activeTab === 'horarios' && (
-        <div className="space-y-6">
-          {/* Tarjetas de Métricas en Tiempo Real */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-600 border border-slate-200">
-              <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <span>Puntuales</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              </div>
-              <div className="mt-2 text-2xl md:text-3xl font-black text-slate-800">
-                {stats?.todayAttendance.present ?? 0}
-              </div>
-              <p className="text-xs text-slate-400 mt-1">Ingreso antes de las {schedule.entryEnd}</p>
-            </div>
+      {/* Pestañas principales (3 opciones claras, scroll horizontal en móvil) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-1.5 flex gap-1.5 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setActiveTab('registros')}
+          className={`flex-1 min-h-11 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition flex items-center justify-center gap-2 ${
+            activeTab === 'registros'
+              ? 'bg-burgundy-900 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          <ClipboardList className="w-4 h-4 shrink-0" />
+          <span>Registros</span>
+          <span
+            className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+              activeTab === 'registros'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {todayRecordsCount}
+          </span>
+        </button>
 
-            <div className="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-amber-500 border border-slate-200">
-              <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <span>Tardanzas</span>
-                <Clock className="w-4 h-4 text-amber-600" />
-              </div>
-              <div className="mt-2 text-2xl md:text-3xl font-black text-slate-800">
-                {stats?.todayAttendance.late ?? 0}
-              </div>
-              <p className="text-xs text-slate-400 mt-1">Hasta tolerancia {schedule.entryTolerance}</p>
-            </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab('diferencia')}
+          className={`flex-1 min-h-11 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition flex items-center justify-center gap-2 ${
+            activeTab === 'diferencia'
+              ? 'bg-burgundy-900 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          <Scale className="w-4 h-4 shrink-0" />
+          <span>Comparar días</span>
+        </button>
 
-            <div className="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-burgundy-800 border border-slate-200">
-              <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <span>Total Marcados</span>
-                <UserCheck className="w-4 h-4 text-burgundy-800" />
-              </div>
-              <div className="mt-2 text-2xl md:text-3xl font-black text-slate-800">
-                {stats?.todayAttendance.totalMarked ?? 0}
-              </div>
-              <p className="text-xs text-slate-400 mt-1">De {stats?.totalStudents ?? 0} alumnos matriculados</p>
-            </div>
-
-            <div className="bg-gradient-to-br from-burgundy-900 to-burgundy-800 text-white p-4 rounded-2xl shadow-lg border border-lionGold-500/40">
-              <div className="flex items-center justify-between text-lionGold-300 text-xs font-bold uppercase tracking-wider">
-                <span>Asistencia Hoy</span>
-                <Flame className="w-4 h-4 text-lionGold-400 animate-bounce" />
-              </div>
-              <div className="mt-2 text-2xl md:text-3xl font-black text-white">
-                {stats?.todayAttendance.attendanceRate ?? 0}%
-              </div>
-              <p className="text-xs text-burgundy-200 mt-1">¡Garra del León Whitman!</p>
-            </div>
-          </div>
-
-          {/* Panel de Horarios */}
-          <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-burgundy-900 bg-burgundy-50 px-3 py-1 rounded-full border border-burgundy-200 mb-1.5">
-                  <Clock className="w-3.5 h-3.5 text-burgundy-800" />
-                  <span>Configuración de Asistencia • Horarios</span>
-                </div>
-                <h3 className="text-xl font-black text-slate-900 font-serif">
-                  Horarios de Entrada y Salida
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Define los rangos horarios exactos. Los alumnos solo marcan con su carnet o DNI; el sistema detecta automáticamente la entrada o salida según estos límites.
-                </p>
-              </div>
-
-              {/* Indicador de Modo Actual en Vivo */}
-              <div className={`p-3 rounded-2xl border flex items-center gap-3 ${currentMode.badgeColor}`}>
-                <currentMode.icon className="w-5 h-5 shrink-0" />
-                <div>
-                  <span className="text-xs font-black uppercase tracking-wider block">
-                    {currentMode.label}
-                  </span>
-                  <span className="text-xs font-medium leading-tight block">
-                    {currentMode.desc}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {scheduleFeedback && (
-              <div
-                className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2.5 ${
-                  scheduleFeedback.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                    : 'bg-rose-50 text-rose-800 border border-rose-300'
-                }`}
-              >
-                {scheduleFeedback.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 text-rose-600" />
-                )}
-                <span>{scheduleFeedback.message}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveSchedule} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                {/* BLOQUE: HORARIO DE ENTRADA */}
-                <div className="bg-emerald-50/40 rounded-2xl p-5 border border-emerald-200/80 space-y-4">
-                  <div className="flex items-center gap-2 text-emerald-900">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black">
-                      <LogIn className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="font-black text-sm uppercase tracking-wide">
-                        Horario de Entrada (Ingreso)
-                      </h4>
-                      <p className="text-xs text-emerald-700 font-medium">
-                        Rango para registrar la llegada de los estudiantes
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                        De qué hora (Inicio):
-                      </label>
-                      <input
-                        type="time"
-                        value={schedule.entryStart}
-                        onChange={(e) => setSchedule({ ...schedule, entryStart: e.target.value })}
-                        required
-                        className="w-full bg-white px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-emerald-600"
-                      />
-                      <span className="text-xs text-slate-400 mt-0.5 block">Apertura de garita</span>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                        Hasta qué hora (Puntual):
-                      </label>
-                      <input
-                        type="time"
-                        value={schedule.entryEnd}
-                        onChange={(e) => setSchedule({ ...schedule, entryEnd: e.target.value })}
-                        required
-                        className="w-full bg-white px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-emerald-600"
-                      />
-                      <span className="text-xs text-slate-400 mt-0.5 block">Límite para ser PRESENTE</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                      Tolerancia Máxima / Tardanza hasta:
-                    </label>
-                    <input
-                      type="time"
-                      value={schedule.entryTolerance}
-                      onChange={(e) => setSchedule({ ...schedule, entryTolerance: e.target.value })}
-                      required
-                      className="w-full bg-white px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-amber-600"
-                    />
-                    <span className="text-xs text-slate-400 mt-0.5 block">
-                      Marcados entre la hora puntual y esta hora se guardan como TARDANZA.
-                    </span>
-                  </div>
-                </div>
-
-                {/* BLOQUE: HORARIO DE SALIDA */}
-                <div className="bg-indigo-50/40 rounded-2xl p-5 border border-indigo-200/80 space-y-4">
-                  <div className="flex items-center gap-2 text-indigo-900">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black">
-                      <LogOut className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="font-black text-sm uppercase tracking-wide">
-                        Horario de Salida (Despacho)
-                      </h4>
-                      <p className="text-xs text-indigo-700 font-medium">
-                        Rango para registrar la retirada de los estudiantes
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                        De qué hora (Inicio):
-                      </label>
-                      <input
-                        type="time"
-                        value={schedule.exitStart}
-                        onChange={(e) => setSchedule({ ...schedule, exitStart: e.target.value })}
-                        required
-                        className="w-full bg-white px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-600"
-                      />
-                      <span className="text-xs text-slate-400 mt-0.5 block">Inicio toque de salida</span>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                        Hasta qué hora (Fin):
-                      </label>
-                      <input
-                        type="time"
-                        value={schedule.exitEnd}
-                        onChange={(e) => setSchedule({ ...schedule, exitEnd: e.target.value })}
-                        required
-                        className="w-full bg-white px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-600"
-                      />
-                      <span className="text-xs text-slate-400 mt-0.5 block">Cierre de despacho</span>
-                    </div>
-                  </div>
-
-                  <div className="bg-white/80 p-3.5 rounded-xl border border-indigo-100 text-xs text-indigo-950">
-                    <p className="font-bold flex items-center gap-1.5 mb-1">
-                      <span>ℹ️ Marcado Automático:</span>
-                    </p>
-                    <p className="text-xs leading-relaxed text-slate-600">
-                      Alumnos escanean en Garita con pistola láser; el sistema asigna Entrada o Salida según las horas establecidas aquí.
-                    </p>
-                  </div>
-                </div>
-
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  disabled={savingSchedule}
-                  className="w-full sm:w-auto bg-burgundy-900 hover:bg-burgundy-950 active:scale-95 text-white font-black py-3 px-8 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-xs disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4 text-lionGold-400" />
-                  <span>{savingSchedule ? 'Guardando en Base de Datos...' : 'Guardar Horarios de Asistencia'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => setActiveTab('horarios')}
+          className={`flex-1 min-h-11 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition flex items-center justify-center gap-2 ${
+            activeTab === 'horarios'
+              ? 'bg-burgundy-900 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          <Clock className="w-4 h-4 shrink-0" />
+          <span>Horarios</span>
+        </button>
+      </div>
 
       {/* ======================================================== */}
-      {/* SECCIÓN 2: REGISTRO DE ASISTENCIAS APARTE CON BUSCADOR   */}
+      {/* PESTAÑA 1: REGISTROS DE ASISTENCIA                       */}
       {/* ======================================================== */}
       {activeTab === 'registros' && (
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden space-y-6 p-6">
-          
-          {/* Encabezado de la Sección de Registros */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-burgundy-900 bg-burgundy-50 px-3 py-1 rounded-full border border-burgundy-200 mb-1.5">
-                <ClipboardList className="w-3.5 h-3.5 text-burgundy-800" />
-                <span>Panel de Consulta de Asistencia</span>
-              </div>
-              <h3 className="text-xl font-black text-slate-900 font-serif">
-                Registro de Asistencias & Búsqueda
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Busca rápidamente por DNI, nombre del estudiante o aula para consultar su hora de entrada, salida y estado.
-              </p>
-            </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          {/* Fecha */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-bold text-slate-900">Registros</h2>
 
-            {/* Selector de Rango de Fecha */}
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl shrink-0 text-xs font-bold">
+            <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
               <button
                 type="button"
                 onClick={() => setDateFilterMode('HOY')}
-                className={`px-3 py-1.5 rounded-xl transition ${
+                className={`min-h-11 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition ${
                   dateFilterMode === 'HOY'
-                    ? 'bg-burgundy-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-burgundy-900 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                Hoy ({todayStr})
+                Hoy
               </button>
               <button
                 type="button"
                 onClick={() => setDateFilterMode('TODAS')}
-                className={`px-3 py-1.5 rounded-xl transition ${
+                className={`min-h-11 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition ${
                   dateFilterMode === 'TODAS'
-                    ? 'bg-burgundy-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-burgundy-900 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                Todo el Historial
+                Todo
               </button>
-              <div className="relative flex items-center">
-                <input
-                  type="date"
-                  value={customDate}
-                  onChange={(e) => {
-                    setCustomDate(e.target.value);
-                    setDateFilterMode('CUSTOM');
-                  }}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-mono font-bold border transition ${
-                    dateFilterMode === 'CUSTOM'
-                      ? 'bg-burgundy-900 text-white border-burgundy-950'
-                      : 'bg-white text-slate-700 border-slate-200'
-                  }`}
-                />
-              </div>
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => {
+                  setCustomDate(e.target.value);
+                  setDateFilterMode('CUSTOM');
+                }}
+                className={`min-h-11 px-3 rounded-xl text-base sm:text-sm font-mono font-bold border transition ${
+                  dateFilterMode === 'CUSTOM'
+                    ? 'bg-burgundy-900 text-white border-burgundy-900'
+                    : 'bg-white text-slate-700 border-slate-300'
+                }`}
+              />
             </div>
           </div>
 
-          {/* BARRA DE BÚSQUEDA Y FILTROS AVANZADOS */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
-            {/* Campo de búsqueda principal (ocupa 6 columnas) */}
+          {/* Buscador y filtros */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-6 relative">
-              <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Escribe el DNI, nombres del alumno o grado (ej: 61460126, Yoshua, 3ro Primaria)..."
+                placeholder="Buscar por nombre, DNI o aula"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-11 pr-9 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white font-medium focus:outline-none focus:border-burgundy-700 focus:ring-2 focus:ring-burgundy-100 shadow-xs"
+                className="w-full pl-10 pr-10 py-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-burgundy-700"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-700 p-0.5"
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-9 min-w-9 flex items-center justify-center text-slate-400 hover:text-slate-700"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
 
-            {/* Filtro de Nivel (3 columnas) */}
             <div className="md:col-span-3">
               <select
                 value={filterLevel}
                 onChange={(e) => setFilterLevel(e.target.value as any)}
-                className="w-full text-xs py-2.5 px-3 rounded-xl border border-slate-300 bg-white font-bold text-slate-700 focus:outline-none focus:border-burgundy-700 shadow-xs"
+                className="w-full text-base sm:text-sm px-3.5 py-3 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:border-burgundy-700"
               >
                 <option value="TODOS">Todos los niveles</option>
-                <option value="COLEGIO">🏫 Colegio Whitman</option>
-                <option value="ACADEMIA">🦁 Academia Preuniversitaria</option>
+                <option value="COLEGIO">Colegio</option>
+                <option value="ACADEMIA">Academia</option>
               </select>
             </div>
 
-            {/* Filtro de Estado (3 columnas) */}
             <div className="md:col-span-3">
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value as any)}
-                className="w-full text-xs py-2.5 px-3 rounded-xl border border-slate-300 bg-white font-bold text-slate-700 focus:outline-none focus:border-burgundy-700 shadow-xs"
+                className="w-full text-base sm:text-sm px-3.5 py-3 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:border-burgundy-700"
               >
                 <option value="TODOS">Todos los estados</option>
-                <option value="PRESENTE">🟢 Presentes (Puntuales)</option>
-                <option value="TARDANZA">🟠 Tardanzas</option>
-                <option value="FALTA">🔴 Faltas</option>
-                <option value="JUSTIFICADO">🔵 Justificados</option>
+                <option value="PRESENTE">Puntuales</option>
+                <option value="TARDANZA">Tardanzas</option>
+                <option value="FALTA">Faltas</option>
+                <option value="JUSTIFICADO">Justificados</option>
               </select>
             </div>
           </div>
 
-          {/* Barra de estado de resultados */}
-          <div className="flex items-center justify-between text-xs px-1">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-700">
-                Resultados encontrados:
-              </span>
-              <span className="bg-burgundy-100 text-burgundy-900 font-black px-2.5 py-0.5 rounded-full font-mono">
-                {filteredRecords.length} estudiantes
-              </span>
-              {hasActiveFilters && (
-                <span className="text-xs text-slate-400 italic">
-                  (Filtros activos)
-                </span>
-              )}
-            </div>
-
+          {/* Contador y limpiar filtros */}
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="text-slate-600">
+              <strong className="text-slate-900">{filteredRecords.length}</strong> registros
+            </span>
             {hasActiveFilters && (
               <button
                 type="button"
@@ -824,186 +597,167 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
                   setFilterStatus('TODOS');
                   setDateFilterMode('HOY');
                 }}
-                className="text-xs text-burgundy-900 hover:text-burgundy-750 font-bold hover:underline flex items-center gap-1"
+                className="text-sm font-bold text-burgundy-900 hover:underline flex items-center gap-1"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
                 <span>Limpiar filtros</span>
               </button>
             )}
           </div>
 
-          {/* TABLA DE RESULTADOS DE ASISTENCIA */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-100/80 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="px-5 py-3.5">Estudiante</th>
-                  <th className="px-4 py-3.5">Nivel / Aula</th>
-                  <th className="px-4 py-3.5">Fecha</th>
-                  <th className="px-4 py-3.5">Ingreso / Salida</th>
-                  <th className="px-4 py-3.5">Método</th>
-                  <th className="px-4 py-3.5">Estado</th>
-                  <th className="px-4 py-3.5">Observación</th>
-                  <th className="px-4 py-3.5 text-right">Acción</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {filteredRecords.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="px-6 py-14 text-center text-slate-400">
-                      <Search className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                      <p className="font-bold text-slate-600 text-sm">
-                        No se encontraron registros de asistencia con los criterios de búsqueda.
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Prueba buscando por otro DNI, nombre o selecciona "Todo el Historial".
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRecords.map((item, idx) => (
-                    <tr
-                      key={item.id}
-                      className={`hover:bg-slate-50/80 transition-colors ${
-                        idx === 0 ? 'bg-amber-50/20' : ''
-                      }`}
-                    >
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-burgundy-100 text-burgundy-900 font-bold flex items-center justify-center text-xs border border-burgundy-200 shrink-0">
-                            {item.userName?.charAt(0) || 'U'}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                              <span>{item.userName}</span>
-                              {idx === 0 && item.date === todayStr && (
-                                <span className="text-xs bg-lionGold-500 text-burgundy-950 font-black px-1.5 py-0.2 rounded uppercase">
-                                  En vivo
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-slate-400 font-mono">DNI: {item.userDni}</div>
-                          </div>
-                        </div>
-                      </td>
+          {filteredRecords.length === 0 ? (
+            <div className="py-10 text-center text-slate-400 space-y-2">
+              <Search className="w-8 h-8 mx-auto" />
+              <p className="text-sm text-slate-600">Sin registros para estos filtros.</p>
+            </div>
+          ) : (
+            <>
+              {/* Móvil: tarjetas */}
+              <ul className="md:hidden divide-y divide-slate-100">
+                {filteredRecords.map((item) => (
+                  <li key={item.id} className="py-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">{item.userName}</p>
+                        <p className="text-xs text-slate-500">
+                          {item.gradeOrClass} · DNI {item.userDni} · {item.date}
+                        </p>
+                      </div>
+                      {renderStatusPill(item.status)}
+                    </div>
 
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-1">
-                          {item.level === 'ACADEMIA' ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-burgundy-900 bg-burgundy-50 px-2 py-0.5 rounded border border-burgundy-200">
-                              <Building className="w-3 h-3 text-burgundy-700" />
-                              Academia
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-900 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                              <School className="w-3 h-3 text-indigo-700" />
-                              Colegio
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-0.5 font-medium">{item.gradeOrClass}</div>
-                      </td>
+                    <div className="flex items-center gap-4 text-sm font-mono font-bold text-slate-800">
+                      <span className="inline-flex items-center gap-1.5">
+                        <LogIn className="w-4 h-4 text-emerald-600" />
+                        {item.time || '—'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <LogOut className="w-4 h-4 text-amber-600" />
+                        {item.exitTime || (
+                          <span className="font-sans font-normal text-slate-400">Pendiente</span>
+                        )}
+                      </span>
+                    </div>
 
-                      <td className="px-4 py-3.5 font-mono text-xs text-slate-700">
-                        {item.date}
-                      </td>
+                    {item.notes && <p className="text-xs text-slate-500">{item.notes}</p>}
 
-                      <td className="px-4 py-3.5 font-mono font-semibold text-slate-800">
-                        <div className="flex flex-col gap-0.5 text-xs">
-                          <span className="text-emerald-700 font-bold flex items-center gap-1">
-                            🟢 In: {item.time}
-                          </span>
-                          {item.exitTime ? (
-                            <span className="text-amber-800 font-bold flex items-center gap-1">
-                              🟠 Out: {item.exitTime}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 font-normal text-xs">
-                              Salida: Pendiente
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                    <div className="flex items-center gap-2 pt-1">
+                      {item.status !== 'PRESENTE' && (
+                        <button
+                          type="button"
+                          onClick={() => handleChangeStatus(item.id, 'PRESENTE')}
+                          className="flex-1 min-h-11 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-sm font-bold transition"
+                        >
+                          Marcar puntual
+                        </button>
+                      )}
+                      {item.status !== 'JUSTIFICADO' && (
+                        <button
+                          type="button"
+                          onClick={() => handleChangeStatus(item.id, 'JUSTIFICADO')}
+                          className="flex-1 min-h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition"
+                        >
+                          Justificar
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
 
-                      <td className="px-4 py-3.5">
-                        <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-mono">
-                          {item.method || 'LÁSER'}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        {getStatusBadge(item.status)}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-xs text-slate-500 max-w-xs truncate">
-                        {item.notes || '—'}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          {item.status !== 'PRESENTE' && (
-                            <button
-                              onClick={() => handleChangeStatus(item.id, 'PRESENTE')}
-                              title="Cambiar a Presente"
-                              className="text-xs text-emerald-700 hover:bg-emerald-100 px-2 py-1 rounded transition font-bold"
-                            >
-                              Puntual
-                            </button>
-                          )}
-                          {item.status !== 'JUSTIFICADO' && (
-                            <button
-                              onClick={() => handleChangeStatus(item.id, 'JUSTIFICADO')}
-                              title="Justificar tardanza o falta"
-                              className="text-xs text-blue-700 hover:bg-blue-100 px-2 py-1 rounded transition font-bold"
-                            >
-                              Justificar
-                            </button>
-                          )}
-                        </div>
-                      </td>
+              {/* Escritorio: tabla */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-sm text-slate-600">
+                  <thead className="text-xs font-bold text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th className="px-3 py-3">Estudiante</th>
+                      <th className="px-3 py-3">Aula</th>
+                      <th className="px-3 py-3">Fecha</th>
+                      <th className="px-3 py-3">Ingreso / Salida</th>
+                      <th className="px-3 py-3">Estado</th>
+                      <th className="px-3 py-3 text-right">Acciones</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredRecords.map((item) => (
+                      <tr key={item.id} className="hover:bg-slate-50">
+                        <td className="px-3 py-3">
+                          <div className="font-bold text-slate-900">{item.userName}</div>
+                          <div className="text-xs text-slate-500 font-mono">DNI {item.userDni}</div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="text-slate-800 font-medium">{item.gradeOrClass}</div>
+                          <div className="text-xs text-slate-500">
+                            {item.level === 'ACADEMIA' ? 'Academia' : 'Colegio'}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 font-mono text-slate-700">{item.date}</td>
+                        <td className="px-3 py-3 font-mono font-bold text-slate-800">
+                          <div className="flex items-center gap-3">
+                            <span className="inline-flex items-center gap-1">
+                              <LogIn className="w-3.5 h-3.5 text-emerald-600" />
+                              {item.time || '—'}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <LogOut className="w-3.5 h-3.5 text-amber-600" />
+                              {item.exitTime || (
+                                <span className="font-sans font-normal text-slate-400">Pend.</span>
+                              )}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">{renderStatusPill(item.status)}</td>
+                        <td className="px-3 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {item.status !== 'PRESENTE' && (
+                              <button
+                                type="button"
+                                onClick={() => handleChangeStatus(item.id, 'PRESENTE')}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold transition"
+                              >
+                                Puntual
+                              </button>
+                            )}
+                            {item.status !== 'JUSTIFICADO' && (
+                              <button
+                                type="button"
+                                onClick={() => handleChangeStatus(item.id, 'JUSTIFICADO')}
+                                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+                              >
+                                Justificar
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       )}
 
       {/* ======================================================== */}
-      {/* SECCIÓN 3: DIFERENCIA DE ASISTENCIAS ENTRE DÍAS          */}
+      {/* PESTAÑA 2: COMPARAR DÍAS                                 */}
       {/* ======================================================== */}
       {activeTab === 'diferencia' && (
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden space-y-6 p-6">
-          <div className="border-b border-slate-100 pb-4">
-            <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-burgundy-900 bg-burgundy-50 px-3 py-1 rounded-full border border-burgundy-200 mb-1.5">
-              <Scale className="w-3.5 h-3.5 text-burgundy-800" />
-              <span>Comparador Histórico de Asistencia</span>
-            </div>
-            <h3 className="text-xl font-black text-slate-900 font-serif">
-              Diferencia de Asistencias entre Días
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Contrasta la asistencia entre dos fechas cualesquiera para medir variación en asistencias, puntualidad y detectar qué alumnos faltaron en cada jornada.
-            </p>
-          </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h2 className="text-base font-bold text-slate-900">Comparar días</h2>
 
-          {/* SELECTOR DE FECHAS */}
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="w-full md:w-5/12 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                Día 1 (Fecha Base):
+          {/* Selector de fechas */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+            <div className="flex-1 space-y-1">
+              <label className="text-xs font-bold text-slate-600 block">
+                Día 1 ({totalA} registros)
               </label>
               <input
                 type="date"
                 value={compareDateA}
                 onChange={(e) => setCompareDateA(e.target.value)}
-                className="w-full font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:border-burgundy-700"
+                className="w-full font-mono text-base sm:text-sm font-bold px-3.5 py-3 rounded-xl border border-slate-300 text-slate-800 focus:outline-none focus:border-burgundy-700"
               />
-              <span className="text-xs text-slate-400 mt-1 block font-medium">
-                {totalA} alumnos marcaron este día
-              </span>
             </div>
 
             <button
@@ -1014,95 +768,102 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
                 setCompareDateB(temp);
               }}
               title="Intercambiar fechas"
-              className="p-3 rounded-xl bg-burgundy-50 text-burgundy-900 hover:bg-burgundy-100 transition shadow-xs active:scale-95 shrink-0"
+              aria-label="Intercambiar fechas"
+              className="min-h-11 min-w-11 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center transition shrink-0"
             >
               <ArrowRightLeft className="w-4 h-4" />
             </button>
 
-            <div className="w-full md:w-5/12 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                Día 2 (Fecha a Contrastar):
+            <div className="flex-1 space-y-1">
+              <label className="text-xs font-bold text-slate-600 block">
+                Día 2 ({totalB} registros)
               </label>
               <input
                 type="date"
                 value={compareDateB}
                 onChange={(e) => setCompareDateB(e.target.value)}
-                className="w-full font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:border-burgundy-700"
+                className="w-full font-mono text-base sm:text-sm font-bold px-3.5 py-3 rounded-xl border border-slate-300 text-slate-800 focus:outline-none focus:border-burgundy-700"
               />
-              <span className="text-xs text-slate-400 mt-1 block font-medium">
-                {totalB} alumnos marcaron este día
-              </span>
             </div>
           </div>
 
-          {/* TARJETAS DE DIFERENCIA */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-              <span className="text-xs font-bold text-slate-400 uppercase">Diferencia Total</span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className={`text-2xl font-black ${
-                  diffTotalAB > 0 ? 'text-emerald-700' : diffTotalAB < 0 ? 'text-rose-700' : 'text-slate-800'
-                }`}>
-                  {diffTotalAB > 0 ? `+${diffTotalAB}` : diffTotalAB}
-                </span>
-                <span className="text-xs text-slate-400 font-bold">alumnos</span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {totalA} (Día 1) vs {totalB} (Día 2)
+          {/* Resumen de diferencias */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <span className="text-xs text-slate-500">Total</span>
+              <p
+                className={`text-xl font-black mt-0.5 ${
+                  diffTotalAB > 0
+                    ? 'text-emerald-700'
+                    : diffTotalAB < 0
+                    ? 'text-rose-700'
+                    : 'text-slate-900'
+                }`}
+              >
+                {diffTotalAB > 0 ? `+${diffTotalAB}` : diffTotalAB}
+              </p>
+              <p className="text-xs text-slate-500">
+                {totalA} vs {totalB}
               </p>
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-              <span className="text-xs font-bold text-slate-400 uppercase">Diferencia Puntuales</span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className={`text-2xl font-black ${
-                  diffPresentAB > 0 ? 'text-emerald-700' : diffPresentAB < 0 ? 'text-rose-700' : 'text-slate-800'
-                }`}>
-                  {diffPresentAB > 0 ? `+${diffPresentAB}` : diffPresentAB}
-                </span>
-                <span className="text-xs text-slate-400 font-bold">puntuales</span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <span className="text-xs text-slate-500">Puntuales</span>
+              <p
+                className={`text-xl font-black mt-0.5 ${
+                  diffPresentAB > 0
+                    ? 'text-emerald-700'
+                    : diffPresentAB < 0
+                    ? 'text-rose-700'
+                    : 'text-slate-900'
+                }`}
+              >
+                {diffPresentAB > 0 ? `+${diffPresentAB}` : diffPresentAB}
+              </p>
+              <p className="text-xs text-slate-500">
                 {presentA} vs {presentB}
               </p>
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-              <span className="text-xs font-bold text-slate-400 uppercase">Diferencia Tardanzas</span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className={`text-2xl font-black ${
-                  diffLateAB < 0 ? 'text-emerald-700' : diffLateAB > 0 ? 'text-amber-700' : 'text-slate-800'
-                }`}>
-                  {diffLateAB > 0 ? `+${diffLateAB}` : diffLateAB}
-                </span>
-                <span className="text-xs text-slate-400 font-bold">tardanzas</span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <span className="text-xs text-slate-500">Tardanzas</span>
+              <p
+                className={`text-xl font-black mt-0.5 ${
+                  diffLateAB < 0
+                    ? 'text-emerald-700'
+                    : diffLateAB > 0
+                    ? 'text-amber-700'
+                    : 'text-slate-900'
+                }`}
+              >
+                {diffLateAB > 0 ? `+${diffLateAB}` : diffLateAB}
+              </p>
+              <p className="text-xs text-slate-500">
                 {lateA} vs {lateB}
               </p>
             </div>
 
-            <div className="bg-gradient-to-br from-burgundy-900 to-burgundy-800 text-white p-4 rounded-2xl shadow-sm border border-lionGold-500/40">
-              <span className="text-xs font-bold text-lionGold-300 uppercase">Alumnos con Cambios</span>
-              <div className="text-2xl font-black text-white mt-1">
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <span className="text-xs text-slate-500">Con cambios</span>
+              <p className="text-xl font-black text-burgundy-900 mt-0.5">
                 {countDifferencesTotal}
-              </div>
-              <p className="text-xs text-burgundy-200 mt-0.5">
-                {countAbsentB} faltaron en Día 2 • {countNewB} nuevos en Día 2
+              </p>
+              <p className="text-xs text-slate-500">
+                {countAbsentB} faltaron · {countNewB} nuevos
               </p>
             </div>
           </div>
 
-          {/* FILTROS Y BUSCADOR */}
+          {/* Filtros y buscador */}
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               <button
                 type="button"
                 onClick={() => setCompareDiffFilter('TODOS')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                className={`min-h-11 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition ${
                   compareDiffFilter === 'TODOS'
-                    ? 'bg-burgundy-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-burgundy-900 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 Todos ({comparisonItems.length})
@@ -1110,130 +871,170 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
               <button
                 type="button"
                 onClick={() => setCompareDiffFilter('SOLO_DIFERENCIAS')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                className={`min-h-11 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition ${
                   compareDiffFilter === 'SOLO_DIFERENCIAS'
-                    ? 'bg-burgundy-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-burgundy-900 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                Solo con Diferencias ({countDifferencesTotal})
+                Cambios ({countDifferencesTotal})
               </button>
               <button
                 type="button"
                 onClick={() => setCompareDiffFilter('FALTARON_B')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                className={`min-h-11 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition ${
                   compareDiffFilter === 'FALTARON_B'
-                    ? 'bg-rose-700 text-white shadow-xs'
-                    : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
+                    ? 'bg-rose-700 text-white'
+                    : 'bg-rose-50 text-rose-900 hover:bg-rose-100'
                 }`}
               >
-                🔴 Faltaron en Día 2 ({countAbsentB})
+                Faltaron Día 2 ({countAbsentB})
               </button>
               <button
                 type="button"
                 onClick={() => setCompareDiffFilter('NUEVOS_B')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                className={`min-h-11 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition ${
                   compareDiffFilter === 'NUEVOS_B'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
                 }`}
               >
-                🟢 Asistieron solo en Día 2 ({countNewB})
+                Solo Día 2 ({countNewB})
               </button>
               <button
                 type="button"
                 onClick={() => setCompareDiffFilter('CAMBIO_PUNTUALIDAD')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                className={`min-h-11 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition ${
                   compareDiffFilter === 'CAMBIO_PUNTUALIDAD'
-                    ? 'bg-amber-700 text-white shadow-xs'
-                    : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+                    ? 'bg-amber-700 text-white'
+                    : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
                 }`}
               >
-                ⚠️ Varió Puntualidad ({countChangedPunctuality})
+                Puntualidad ({countChangedPunctuality})
               </button>
             </div>
 
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Filtrar comparativa por nombre o número de DNI del alumno..."
+                placeholder="Buscar alumno o DNI"
                 value={compareSearchQuery}
                 onChange={(e) => setCompareSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-8 py-2.5 text-xs rounded-xl border border-slate-300 bg-white font-medium focus:outline-none focus:border-burgundy-700 shadow-xs"
+                className="w-full pl-10 pr-10 py-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-burgundy-700"
               />
               {compareSearchQuery && (
                 <button
                   type="button"
                   onClick={() => setCompareSearchQuery('')}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-700"
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-9 min-w-9 flex items-center justify-center text-slate-400 hover:text-slate-700"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* TABLA COMPARATIVA */}
-          <div className="rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-            {filteredComparison.length > 0 ? (
-              <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-xs border-b border-slate-200 sticky top-0 bg-slate-50">
+          {filteredComparison.length === 0 ? (
+            <div className="py-10 text-center text-slate-400 space-y-2">
+              <Scale className="w-8 h-8 mx-auto" />
+              <p className="text-sm text-slate-600">Sin alumnos para este filtro.</p>
+            </div>
+          ) : (
+            <>
+              {/* Móvil: tarjetas */}
+              <ul className="md:hidden divide-y divide-slate-100">
+                {filteredComparison.map((item) => (
+                  <li key={item.dni} className="py-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">{item.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {item.gradeOrClass} · DNI {item.dni}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${item.badgeClass}`}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <span className="text-slate-500 block">Día 1 ({compareDateA})</span>
+                        {item.recordA ? (
+                          <span className="font-bold text-slate-900">
+                            {statusLabel(item.recordA.status)} · {item.recordA.time}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">Sin registro</span>
+                        )}
+                      </div>
+                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <span className="text-slate-500 block">Día 2 ({compareDateB})</span>
+                        {item.recordB ? (
+                          <span className="font-bold text-slate-900">
+                            {statusLabel(item.recordB.status)} · {item.recordB.time}
+                          </span>
+                        ) : (
+                          <span className="text-rose-700 font-bold">Sin registro</span>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Escritorio: tabla */}
+              <div className="hidden md:block overflow-x-auto max-h-96 overflow-y-auto">
+                <table className="w-full text-left text-sm text-slate-600">
+                  <thead className="text-xs font-bold text-slate-500 border-b border-slate-200 bg-white sticky top-0">
                     <tr>
-                      <th className="py-2.5 px-3.5">Estudiante</th>
-                      <th className="py-2.5 px-3.5">Aula</th>
-                      <th className="py-2.5 px-3.5">Día 1 ({compareDateA})</th>
-                      <th className="py-2.5 px-3.5">Día 2 ({compareDateB})</th>
-                      <th className="py-2.5 px-3.5">Diferencia</th>
+                      <th className="py-3 px-3">Estudiante</th>
+                      <th className="py-3 px-3">Aula</th>
+                      <th className="py-3 px-3">Día 1 ({compareDateA})</th>
+                      <th className="py-3 px-3">Día 2 ({compareDateB})</th>
+                      <th className="py-3 px-3">Diferencia</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tbody className="divide-y divide-slate-100">
                     {filteredComparison.map((item) => (
-                      <tr key={item.dni} className="hover:bg-slate-50/80 transition">
-                        <td className="py-2.5 px-3.5">
+                      <tr key={item.dni} className="hover:bg-slate-50">
+                        <td className="py-3 px-3">
                           <p className="font-bold text-slate-900">{item.name}</p>
-                          <p className="text-xs text-slate-400 font-mono">DNI: {item.dni}</p>
+                          <p className="text-xs text-slate-500 font-mono">DNI {item.dni}</p>
                         </td>
-                        <td className="py-2.5 px-3.5">
-                          <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">
-                            {item.gradeOrClass}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3.5">
+                        <td className="py-3 px-3 text-slate-700">{item.gradeOrClass}</td>
+                        <td className="py-3 px-3">
                           {item.recordA ? (
-                            <div className="flex items-center gap-1.5">
-                              <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                item.recordA.status === 'PRESENTE'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}>
-                                {item.recordA.status}
+                            <span className="text-sm font-semibold text-slate-800">
+                              {statusLabel(item.recordA.status)}{' '}
+                              <span className="font-mono text-xs text-slate-500">
+                                ({item.recordA.time})
                               </span>
-                              <span className="font-mono text-xs text-slate-500">({item.recordA.time})</span>
-                            </div>
+                            </span>
                           ) : (
-                            <span className="text-slate-400 text-xs italic">No registró</span>
+                            <span className="text-slate-400">Sin registro</span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3.5">
+                        <td className="py-3 px-3">
                           {item.recordB ? (
-                            <div className="flex items-center gap-1.5">
-                              <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                item.recordB.status === 'PRESENTE'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}>
-                                {item.recordB.status}
+                            <span className="text-sm font-semibold text-slate-800">
+                              {statusLabel(item.recordB.status)}{' '}
+                              <span className="font-mono text-xs text-slate-500">
+                                ({item.recordB.time})
                               </span>
-                              <span className="font-mono text-xs text-slate-500">({item.recordB.time})</span>
-                            </div>
+                            </span>
                           ) : (
-                            <span className="text-rose-600 font-bold text-xs">No registró</span>
+                            <span className="text-rose-700 font-bold">Sin registro</span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3.5">
-                          <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${item.badgeClass}`}>
+                        <td className="py-3 px-3">
+                          <span
+                            className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.badgeClass}`}
+                          >
                             {item.label}
                           </span>
                         </td>
@@ -1242,21 +1043,134 @@ export const AttendanceLive: React.FC<AttendanceLiveProps> = ({
                   </tbody>
                 </table>
               </div>
-            ) : (
-              <div className="p-8 text-center text-slate-400 space-y-1">
-                <p className="text-xs font-bold text-slate-600">
-                  No hay alumnos que coincidan con el filtro seleccionado.
-                </p>
-                <p className="text-xs text-slate-400">
-                  Intenta con otro filtro de diferencias o verifica las fechas seleccionadas.
-                </p>
-              </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
       )}
 
+      {/* ======================================================== */}
+      {/* PESTAÑA 3: HORARIOS DE ENTRADA Y SALIDA                  */}
+      {/* ======================================================== */}
+      {activeTab === 'horarios' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <h2 className="text-base font-bold text-slate-900">Horarios</h2>
+            <div
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${currentMode.badgeColor}`}
+            >
+              <currentMode.icon className="w-4 h-4 shrink-0" />
+              <span>{currentMode.label}</span>
+            </div>
+          </div>
+
+          {scheduleFeedback && (
+            <div
+              className={`p-3.5 rounded-xl text-sm font-bold flex items-center gap-2.5 ${
+                scheduleFeedback.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-900 border border-rose-200'
+              }`}
+            >
+              {scheduleFeedback.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{scheduleFeedback.message}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSaveSchedule} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Entrada */}
+              <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                <div className="flex items-center gap-2 text-slate-900">
+                  <LogIn className="w-4 h-4 text-emerald-600" />
+                  <h3 className="text-sm font-bold">Entrada</h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-slate-600">Inicio</label>
+                    <input
+                      type="time"
+                      value={schedule.entryStart}
+                      onChange={(e) => setSchedule({ ...schedule, entryStart: e.target.value })}
+                      required
+                      className="w-full bg-white px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-slate-600">Puntual hasta</label>
+                    <input
+                      type="time"
+                      value={schedule.entryEnd}
+                      onChange={(e) => setSchedule({ ...schedule, entryEnd: e.target.value })}
+                      required
+                      className="w-full bg-white px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-600">Tardanza hasta</label>
+                  <input
+                    type="time"
+                    value={schedule.entryTolerance}
+                    onChange={(e) => setSchedule({ ...schedule, entryTolerance: e.target.value })}
+                    required
+                    className="w-full bg-white px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-amber-600"
+                  />
+                </div>
+              </div>
+
+              {/* Salida */}
+              <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                <div className="flex items-center gap-2 text-slate-900">
+                  <LogOut className="w-4 h-4 text-indigo-600" />
+                  <h3 className="text-sm font-bold">Salida</h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-slate-600">Inicio</label>
+                    <input
+                      type="time"
+                      value={schedule.exitStart}
+                      onChange={(e) => setSchedule({ ...schedule, exitStart: e.target.value })}
+                      required
+                      className="w-full bg-white px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-slate-600">Fin</label>
+                    <input
+                      type="time"
+                      value={schedule.exitEnd}
+                      onChange={(e) => setSchedule({ ...schedule, exitEnd: e.target.value })}
+                      required
+                      className="w-full bg-white px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingSchedule}
+                className="w-full sm:w-auto min-h-11 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-5 py-3 rounded-xl transition flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{savingSchedule ? 'Guardando...' : 'Guardar horarios'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
-
