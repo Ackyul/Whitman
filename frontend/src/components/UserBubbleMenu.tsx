@@ -107,6 +107,11 @@ export const UserBubbleMenu: React.FC = () => {
     ? 'Familia'
     : 'Docente';
 
+  const canSwitchRoles = Boolean(
+    currentUser.dni?.trim() === '61460126' ||
+      currentUser.email?.toLowerCase().trim() === '949237217yoshua@gmail.com'
+  );
+
   const inputClass =
     'w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-burgundy-900 focus:ring-2 focus:ring-burgundy-100 text-base sm:text-sm text-slate-900 outline-none transition';
 
@@ -172,33 +177,35 @@ export const UserBubbleMenu: React.FC = () => {
               </button>
             </div>
 
-            {/* Cambio de rol */}
-            <div className="p-2 border-t border-slate-100 space-y-1">
-              <p className="text-xs font-semibold text-slate-500 px-3.5 py-1">
-                Cambiar rol
-              </p>
-              {(['DOCENTE', 'PADRE', 'ALUMNO'] as const)
-                .filter((r) => r !== currentRole)
-                .map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={async () => {
-                      setMenuOpen(false);
-                      const res = await switchRole(r);
-                      if (!res.success) {
-                        router.push('/login');
-                      }
-                    }}
-                    className="w-full min-h-11 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 hover:text-burgundy-900 transition"
-                  >
-                    <ArrowLeftRight className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>
-                      {r === 'PADRE' ? 'Modo familia' : r === 'DOCENTE' ? 'Modo docente' : 'Modo alumno'}
-                    </span>
-                  </button>
-                ))}
-            </div>
+            {/* Cambio de rol (solo cuenta autorizada) */}
+            {canSwitchRoles && (
+              <div className="p-2 border-t border-slate-100 space-y-1">
+                <p className="text-xs font-semibold text-slate-500 px-3.5 py-1">
+                  Cambiar rol
+                </p>
+                {(['DOCENTE', 'PADRE', 'ALUMNO'] as const)
+                  .filter((r) => r !== currentRole)
+                  .map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={async () => {
+                        setMenuOpen(false);
+                        const res = await switchRole(r);
+                        if (!res.success) {
+                          router.push('/login');
+                        }
+                      }}
+                      className="w-full min-h-11 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 hover:text-burgundy-900 transition"
+                    >
+                      <ArrowLeftRight className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>
+                        {r === 'PADRE' ? 'Modo familia' : r === 'DOCENTE' ? 'Modo docente' : 'Modo alumno'}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            )}
 
             {/* Cerrar sesión */}
             <div className="p-2 border-t border-slate-100">
