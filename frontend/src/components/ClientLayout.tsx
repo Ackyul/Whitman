@@ -12,7 +12,7 @@ function InnerLayout({ children }: { children: React.ReactNode }) {
   const isHomePage = pathname === '/';
 
   return (
-    <div className={`min-h-screen flex flex-col ${isHomePage ? 'bg-gradient-to-br from-[#020f3b] via-[#041a5e] to-[#082d99]' : 'bg-slate-50'}`}>
+    <div className={`min-h-screen flex flex-col ${isHomePage ? 'bg-[#0C2142]' : 'bg-slate-50'}`}>
       <TopNavBar />
 
       {realtimeToast && (

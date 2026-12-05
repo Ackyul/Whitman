@@ -14,7 +14,7 @@ interface TopNavBarProps {
   onTabChange?: (tab: 'inicio' | 'asistencias' | 'gestion' | 'garita' | 'notas') => void;
 }
 
-const AUTHORIZED_ADMIN_EMAILS = ['949237217yoshua@gmail.com'];
+const AUTHORIZED_ADMIN_EMAILS = ['949237217yoshua@gmail.com', 'ticonavellido@gmail.com'];
 
 export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) => {
   const pathname = usePathname();

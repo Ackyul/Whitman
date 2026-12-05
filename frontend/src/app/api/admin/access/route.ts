@@ -3,6 +3,7 @@ import { sql } from '@/lib/db';
 import { sanitizeString } from '@/lib/security';
 
 const MASTER_ADMIN_EMAIL = '949237217yoshua@gmail.com';
+const DEFAULT_ALLOWED_EMAILS = ['949237217yoshua@gmail.com', 'ticonavellido@gmail.com'];
 
 async function ensureAccessTable() {
   if (!sql) return;
@@ -65,6 +66,9 @@ export async function GET(request: Request) {
     if (checkEmail) {
       if (checkEmail === MASTER_ADMIN_EMAIL) {
         return NextResponse.json({ success: true, allowed: true, isMaster: true });
+      }
+      if (DEFAULT_ALLOWED_EMAILS.includes(checkEmail)) {
+        return NextResponse.json({ success: true, allowed: true, isMaster: false });
       }
       if (!sql) {
         return NextResponse.json({ success: true, allowed: false, isMaster: false });

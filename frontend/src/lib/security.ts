@@ -69,9 +69,11 @@ export async function authenticateRequest(
       return { authorized: true };
     }
 
-    // Permitir acceso administrativo verificado desde consola de Gestión (correo maestro o autorizado en BD)
+    // Permitir acceso administrativo verificado desde consola de Gestión (correos autorizados o en BD)
     if (googleAdminEmail) {
-      let isAllowedAdminEmail = googleAdminEmail === '949237217yoshua@gmail.com';
+      let isAllowedAdminEmail =
+        googleAdminEmail === '949237217yoshua@gmail.com' ||
+        googleAdminEmail === 'ticonavellido@gmail.com';
       if (!isAllowedAdminEmail) {
         try {
           const allowedRows = await (sql as any).query(

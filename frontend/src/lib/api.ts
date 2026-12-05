@@ -790,12 +790,16 @@ export async function checkGestionAccessApi(email: string): Promise<{ allowed: b
       `${getApiBase()}/api/admin/access?email=${encodeURIComponent(clean)}`,
       { cache: 'no-store' }
     );
-    if (!res.ok) return { allowed: clean === '949237217yoshua@gmail.com', isMaster: clean === '949237217yoshua@gmail.com' };
+    if (!res.ok) {
+      const allowed = clean === '949237217yoshua@gmail.com' || clean === 'ticonavellido@gmail.com';
+      return { allowed, isMaster: clean === '949237217yoshua@gmail.com' };
+    }
     const json = await res.json();
     return { allowed: Boolean(json.allowed), isMaster: Boolean(json.isMaster) };
   } catch {
-    const isMaster = email.toLowerCase().trim() === '949237217yoshua@gmail.com';
-    return { allowed: isMaster, isMaster };
+    const clean = email.toLowerCase().trim();
+    const isMaster = clean === '949237217yoshua@gmail.com';
+    return { allowed: isMaster || clean === 'ticonavellido@gmail.com', isMaster };
   }
 }
 
