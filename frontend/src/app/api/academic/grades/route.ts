@@ -99,14 +99,23 @@ export async function DELETE(request: Request) {
       if (all === 'true') {
         await (sql as any).query(`DELETE FROM academic_grades;`);
         await (sql as any).query(`DELETE FROM academic_classes;`);
-        return NextResponse.json({ success: true, message: 'Todos los grados y aulas han sido eliminados correctamente' });
+        try {
+          await (sql as any).query(`DELETE FROM courses;`);
+        } catch {}
+        await (sql as any).query(
+          `UPDATE users SET grade_or_class = 'Sin Asignar' WHERE role = 'ALUMNO';`
+        );
+        return NextResponse.json({
+          success: true,
+          message: 'Todos los grados, aulas y cursos asociados han sido eliminados correctamente',
+        });
       }
 
       if (!id && !name) {
         return NextResponse.json({ success: false, message: 'ID o nombre de grado requerido' }, { status: 400 });
       }
 
-      // Desvincular alumnos asignados a este grado y eliminar aulas asociadas
+      // Desvincular alumnos asignados a este grado y eliminar aulas y cursos asociados
       const targetName = name || (await (sql as any).query(`SELECT name FROM academic_grades WHERE id = $1;`, [id]))?.[0]?.name;
       if (targetName) {
         await (sql as any).query(
@@ -114,8 +123,14 @@ export async function DELETE(request: Request) {
           [`%${targetName}%`]
         );
 
-        // Eliminar también aulas asociadas al grado
+        // Eliminar aulas y cursos asociados al grado
         await (sql as any).query(`DELETE FROM academic_classes WHERE grade = $1;`, [targetName]);
+        try {
+          await (sql as any).query(
+            `DELETE FROM courses WHERE LOWER(TRIM(grade_name)) = LOWER(TRIM($1));`,
+            [targetName]
+          );
+        } catch {}
       }
 
       if (id) {

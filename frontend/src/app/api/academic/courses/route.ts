@@ -22,6 +22,15 @@ export async function GET(request: Request) {
     }
 
     await (sql as any).query(`
+      CREATE TABLE IF NOT EXISTS academic_grades (
+        id VARCHAR(64) PRIMARY KEY,
+        name VARCHAR(100) UNIQUE NOT NULL,
+        level VARCHAR(30) NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await (sql as any).query(`
       CREATE TABLE IF NOT EXISTS courses (
         id VARCHAR(64) PRIMARY KEY,
         grade_name VARCHAR(100) NOT NULL,
@@ -33,23 +42,24 @@ export async function GET(request: Request) {
     `);
 
     let query = `
-      SELECT id, grade_name as "gradeName", course_name as "courseName",
-             level, teacher_name as "teacherName", created_at as "createdAt"
-      FROM courses
+      SELECT c.id, c.grade_name as "gradeName", c.course_name as "courseName",
+             c.level, c.teacher_name as "teacherName", c.created_at as "createdAt"
+      FROM courses c
+      INNER JOIN academic_grades g ON LOWER(TRIM(g.name)) = LOWER(TRIM(c.grade_name))
       WHERE 1=1
     `;
     const params: any[] = [];
 
     if (grade && grade !== 'TODOS') {
       params.push(grade);
-      query += ` AND grade_name = $${params.length}`;
+      query += ` AND c.grade_name = $${params.length}`;
     }
     if (level && level !== 'TODOS') {
       params.push(level);
-      query += ` AND level = $${params.length}`;
+      query += ` AND c.level = $${params.length}`;
     }
 
-    query += ` ORDER BY grade_name ASC, course_name ASC;`;
+    query += ` ORDER BY c.grade_name ASC, c.course_name ASC;`;
 
     const rows = await (sql as any).query(query, params);
     return NextResponse.json({ success: true, data: rows || [] });
