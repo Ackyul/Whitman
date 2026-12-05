@@ -179,8 +179,8 @@ export const TeacherCoursesPanel: React.FC<Props> = ({
     setUploadingFile(true);
     try {
       for (const file of files) {
-        if (file.size > 4 * 1024 * 1024) {
-          alert(`"${file.name}" supera 4 MB. Para archivos pesados usa "Pegar enlace" (Google Drive).`);
+        if (file.size > 50 * 1024 * 1024) {
+          alert(`"${file.name}" supera el límite de 50 MB.`);
           continue;
         }
         const uploaded = await uploadMaterialFileApi(file);
@@ -691,7 +691,7 @@ export const TeacherCoursesPanel: React.FC<Props> = ({
                             Subir archivos desde tu celular o PC
                           </span>
                           <span className="text-xs text-slate-500">
-                            PDF, Word, PowerPoint, Excel o imágenes (máx. 4 MB)
+                            PDF, Word, PowerPoint, Excel o imágenes (hasta 50 MB)
                           </span>
                         </>
                       )}

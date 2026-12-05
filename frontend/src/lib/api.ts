@@ -667,6 +667,48 @@ export async function uploadMaterialFileApi(file: File): Promise<{
   mimeType: string;
   size: number;
 }> {
+  const contentType = file.type || 'application/octet-stream';
+
+  // 1. Intentar subida directa a Cloudflare R2 mediante URL prefirmada (hasta 50 MB)
+  const presignRes = await fetchWithTimeout(
+    `${getApiBase()}/api/academic/materials/presign`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: file.name,
+        contentType,
+        size: file.size,
+      }),
+    },
+    15000
+  );
+  const presignJson = await presignRes.json();
+  if (!presignRes.ok) {
+    throw new Error(presignJson.message || 'Error al preparar la subida');
+  }
+
+  if (presignJson.mode === 'r2' && presignJson.data?.uploadUrl) {
+    const putRes = await fetch(presignJson.data.uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': contentType,
+      },
+      body: file,
+    });
+    if (!putRes.ok) {
+      throw new Error('Error al subir archivo a Cloudflare R2. Verifica la política CORS del bucket.');
+    }
+    return {
+      id: presignJson.data.id,
+      title: presignJson.data.title || file.name,
+      url: presignJson.data.publicUrl,
+      mimeType: contentType,
+      size: file.size,
+    };
+  }
+
+  // 2. Respaldo automático en Neon PostgreSQL (hasta 4 MB) mientras R2 no esté configurado
   const formData = new FormData();
   formData.append('file', file);
   const res = await fetchWithTimeout(
