@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useWhitman } from '../context/WhitmanContext';
 import { updateUserPasswordApi } from '../lib/api';
@@ -222,121 +223,127 @@ export const UserBubbleMenu: React.FC = () => {
         )}
       </div>
 
-      {/* Modal: Mi perfil (bottom-sheet en móvil) */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white">
-              <h3 className="text-lg font-black text-slate-900">Mi perfil</h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 transition"
-                aria-label="Cerrar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProfile} className="p-5 space-y-4">
-              {savedSuccess && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-semibold flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span>Cambios guardados.</span>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                  DNI
-                </label>
-                <div className="bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-3 text-slate-700 font-mono font-bold text-sm">
-                  {currentUser.dni}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                  Teléfono
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="987 654 321"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                  Correo
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="correo@ejemplo.com"
-                  className={inputClass}
-                />
-              </div>
-
-              {currentUser.role === 'ALUMNO' && (
-                <div>
-                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                    Teléfono del apoderado
-                  </label>
-                  <input
-                    type="tel"
-                    value={parentPhone}
-                    onChange={(e) => setParentPhone(e.target.value)}
-                    placeholder="981 122 334"
-                    className={inputClass}
-                  />
-                </div>
-              )}
-
-              {currentUser.role !== 'PADRE' && (
-                <div className="pt-2 border-t border-slate-200">
-                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                    Nueva contraseña
-                  </label>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Déjalo vacío para no cambiarla"
-                    className={`${inputClass} font-mono`}
-                  />
-                </div>
-              )}
-
-              <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+      {/* Modal: Mi perfil (portaled a document.body para no quedar recortado por el header con backdrop-blur) */}
+      {modalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+            <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 className="text-lg font-black text-slate-900">Mi perfil</h3>
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="w-full sm:w-auto min-h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition"
+                  className="min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 transition"
+                  aria-label="Cerrar"
                 >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto min-h-11 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-5 py-3 text-sm transition"
-                >
-                  Guardar
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
 
-      {showCardModal && (
-        <StudentCardModal
-          student={currentUser}
-          onClose={() => setShowCardModal(false)}
-        />
-      )}
+              <form onSubmit={handleSaveProfile} className="p-5 space-y-4">
+                {savedSuccess && (
+                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <span>Cambios guardados.</span>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    DNI
+                  </label>
+                  <div className="bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-3 text-slate-700 font-mono font-bold text-sm">
+                    {currentUser.dni}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Teléfono
+                  </label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="987 654 321"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Correo
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="correo@ejemplo.com"
+                    className={inputClass}
+                  />
+                </div>
+
+                {currentUser.role === 'ALUMNO' && (
+                  <div>
+                    <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                      Teléfono del apoderado
+                    </label>
+                    <input
+                      type="tel"
+                      value={parentPhone}
+                      onChange={(e) => setParentPhone(e.target.value)}
+                      placeholder="981 122 334"
+                      className={inputClass}
+                    />
+                  </div>
+                )}
+
+                {currentUser.role !== 'PADRE' && (
+                  <div className="pt-2 border-t border-slate-200">
+                    <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                      Nueva contraseña
+                    </label>
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Déjalo vacío para no cambiarla"
+                      className={`${inputClass} font-mono`}
+                    />
+                  </div>
+                )}
+
+                <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="w-full sm:w-auto min-h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm transition"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto min-h-11 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-5 py-3 text-sm transition"
+                  >
+                    Guardar
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {showCardModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <StudentCardModal
+            student={currentUser}
+            onClose={() => setShowCardModal(false)}
+          />,
+          document.body
+        )}
     </>
   );
 };
