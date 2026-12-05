@@ -1102,17 +1102,6 @@ export default function GestionAcademicaPage() {
     );
   });
 
-  // Alumnos que están 'Sin Asignar' / 'Por Asignar'
-  const unassignedStudents = studentsInSelectedGrade.filter((u) => {
-    const gOrC = (u.gradeOrClass || '').toLowerCase();
-    return (
-      gOrC.includes('sin asignar') ||
-      gOrC.includes('por asignar') ||
-      gOrC === activeGradeName.toLowerCase() ||
-      !gOrC.includes(' - ')
-    );
-  });
-
   // Aulas activas de este grado o ciclo
   const classesForSelectedGrade = classes.filter(
     (c) => c.grade.toLowerCase() === activeGradeName.toLowerCase() && c.active !== false
@@ -1753,15 +1742,6 @@ export default function GestionAcademicaPage() {
                       <span className="bg-slate-100 text-slate-800 font-semibold px-2.5 py-1 rounded-lg">
                         {studentsInSelectedGrade.length} alumnos
                       </span>
-                      <span
-                        className={`font-semibold px-2.5 py-1 rounded-lg ${
-                          unassignedStudents.length > 0
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-emerald-100 text-emerald-900'
-                        }`}
-                      >
-                        {unassignedStudents.length} sin aula
-                      </span>
                       <span className="bg-slate-100 text-slate-800 font-semibold px-2.5 py-1 rounded-lg">
                         {classesForSelectedGrade.length} aulas
                       </span>
@@ -1905,64 +1885,6 @@ export default function GestionAcademicaPage() {
                       </button>
                     </div>
                   </form>
-                )}
-
-                {/* ALUMNOS SIN ASIGNAR */}
-                {unassignedStudents.length > 0 && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <h4 className="font-bold text-sm text-amber-950">
-                        Sin aula ({unassignedStudents.length})
-                      </h4>
-                      {classesForSelectedGrade.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleAutoBalance}
-                          disabled={loading}
-                          className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold px-4 py-2.5 min-h-11 rounded-xl transition flex items-center justify-center gap-1.5"
-                        >
-                          <Shuffle className="w-4 h-4" />
-                          <span>Asignar todos</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto">
-                      {unassignedStudents.map((st) => (
-                        <div
-                          key={st.id}
-                          className="bg-white p-3 rounded-xl border border-amber-200 space-y-2"
-                        >
-                          <div>
-                            <p className="font-bold text-sm text-slate-900 truncate">{st.name}</p>
-                            <p className="text-xs text-slate-500 font-mono">DNI {st.dni}</p>
-                          </div>
-                          <select
-                            defaultValue=""
-                            onChange={(e) => {
-                              if (e.target.value) {
-                                handleMoveStudent(st.id, st.name, e.target.value);
-                              }
-                            }}
-                            className="w-full text-base sm:text-xs font-semibold bg-amber-50 border border-amber-300 rounded-xl px-3 py-2.5 text-amber-950 focus:outline-none"
-                          >
-                            <option value="" disabled>Asignar a aula...</option>
-                            {classesForSelectedGrade.map((cls) => {
-                              const count = studentsInSelectedGrade.filter(
-                                (u) => (u.gradeOrClass || '').toLowerCase().trim() === cls.name.toLowerCase().trim()
-                              ).length;
-                              const vac = (cls.capacity || 35) - count;
-                              return (
-                                <option key={cls.id || cls.code} value={cls.name}>
-                                  {cls.name} ({vac > 0 ? `${vac} vacantes` : 'Completa'})
-                                </option>
-                              );
-                            })}
-                          </select>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
                 )}
 
                 {/* COLUMNAS PARA CADA AULA CREADA */}
