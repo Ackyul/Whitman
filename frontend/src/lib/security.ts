@@ -69,19 +69,36 @@ export async function authenticateRequest(
       return { authorized: true };
     }
 
-    // Permitir acceso administrativo verificado desde consola de Gestión (Google Admin autorizado)
-    if (googleAdminEmail === '949237217yoshua@gmail.com') {
-      if (!allowedRoles || allowedRoles.length === 0 || allowedRoles.includes('ADMIN') || allowedRoles.includes('DOCENTE')) {
-        return {
-          authorized: true,
-          user: {
-            id: 'google-admin',
-            name: 'Dirección Willman',
-            dni: '61460126',
-            role: 'ADMIN',
-            hierarchy: 'DIRECTOR',
-          },
-        };
+    // Permitir acceso administrativo verificado desde consola de Gestión (correo maestro o autorizado en BD)
+    if (googleAdminEmail) {
+      let isAllowedAdminEmail = googleAdminEmail === '949237217yoshua@gmail.com';
+      if (!isAllowedAdminEmail) {
+        try {
+          const allowedRows = await (sql as any).query(
+            `SELECT email FROM gestion_allowed_emails WHERE LOWER(TRIM(email)) = $1 LIMIT 1;`,
+            [googleAdminEmail]
+          );
+          if (allowedRows && allowedRows.length > 0) {
+            isAllowedAdminEmail = true;
+          }
+        } catch {
+          // Si la tabla aún no existe, continuar sin romper
+        }
+      }
+
+      if (isAllowedAdminEmail) {
+        if (!allowedRoles || allowedRoles.length === 0 || allowedRoles.includes('ADMIN') || allowedRoles.includes('DOCENTE')) {
+          return {
+            authorized: true,
+            user: {
+              id: `google-admin-${googleAdminEmail}`,
+              name: 'Dirección Willman',
+              dni: '61460126',
+              role: 'ADMIN',
+              hierarchy: 'DIRECTOR',
+            },
+          };
+        }
       }
     }
 

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useWhitman } from '../context/WhitmanContext';
 import { UserBubbleMenu } from './UserBubbleMenu';
 import { WillmanLogo } from './WillmanLogo';
+import { checkGestionAccessApi } from '../lib/api';
 import { Home, CalendarCheck, GraduationCap, ScanLine, Award } from 'lucide-react';
 
 interface TopNavBarProps {
@@ -19,6 +20,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
   const pathname = usePathname();
   const { currentUser } = useWhitman();
   const [googleAdminEmail, setGoogleAdminEmail] = useState<string | null>(null);
+  const [dbGestionAllowed, setDbGestionAllowed] = useState(false);
 
   useEffect(() => {
     try {
@@ -29,6 +31,25 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
       }
     } catch {}
   }, []);
+
+  useEffect(() => {
+    const emailToCheck = (googleAdminEmail || currentUser?.email || '').toLowerCase().trim();
+    if (!emailToCheck) {
+      setDbGestionAllowed(false);
+      return;
+    }
+    if (AUTHORIZED_ADMIN_EMAILS.includes(emailToCheck)) {
+      setDbGestionAllowed(true);
+      return;
+    }
+    let active = true;
+    checkGestionAccessApi(emailToCheck).then((res) => {
+      if (active) setDbGestionAllowed(res.allowed);
+    });
+    return () => {
+      active = false;
+    };
+  }, [googleAdminEmail, currentUser?.email]);
 
   if (!currentUser || pathname === '/' || pathname === '/login' || pathname === '/registro') {
     return null;
@@ -56,7 +77,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
     (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
 
   const canAccessGestion = Boolean(
-    (currentUser.email && AUTHORIZED_ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim())) ||
+    dbGestionAllowed ||
+      (currentUser.email && AUTHORIZED_ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim())) ||
       (googleAdminEmail && AUTHORIZED_ADMIN_EMAILS.includes(googleAdminEmail))
   );
 

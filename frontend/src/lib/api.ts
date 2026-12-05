@@ -784,6 +784,62 @@ export async function deleteAcademicExamApi(id: string): Promise<any> {
   return json;
 }
 
+export interface GestionAccessItem {
+  email: string;
+  name?: string;
+  addedBy?: string;
+  createdAt?: string;
+}
+
+export async function checkGestionAccessApi(email: string): Promise<{ allowed: boolean; isMaster: boolean }> {
+  try {
+    const clean = email.toLowerCase().trim();
+    if (!clean) return { allowed: false, isMaster: false };
+    const res = await fetchWithTimeout(
+      `${getApiBase()}/api/admin/access?email=${encodeURIComponent(clean)}`,
+      { cache: 'no-store' }
+    );
+    if (!res.ok) return { allowed: clean === '949237217yoshua@gmail.com', isMaster: clean === '949237217yoshua@gmail.com' };
+    const json = await res.json();
+    return { allowed: Boolean(json.allowed), isMaster: Boolean(json.isMaster) };
+  } catch {
+    const isMaster = email.toLowerCase().trim() === '949237217yoshua@gmail.com';
+    return { allowed: isMaster, isMaster };
+  }
+}
+
+export async function fetchGestionAccessListApi(): Promise<GestionAccessItem[]> {
+  try {
+    const res = await fetchWithTimeout(`${getApiBase()}/api/admin/access`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json.data || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addGestionAccessEmailApi(email: string, name?: string): Promise<any> {
+  const res = await fetchWithTimeout(`${getApiBase()}/api/admin/access`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, name }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al agregar acceso');
+  return json;
+}
+
+export async function removeGestionAccessEmailApi(email: string): Promise<any> {
+  const res = await fetchWithTimeout(
+    `${getApiBase()}/api/admin/access?email=${encodeURIComponent(email)}`,
+    { method: 'DELETE' }
+  );
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al revocar acceso');
+  return json;
+}
+
 
 
 
