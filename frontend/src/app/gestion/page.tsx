@@ -18,6 +18,7 @@ import {
   fetchCoursesApi,
   createCourseApi,
   createCoursesBulkApi,
+  updateCourseApi,
   deleteCourseApi,
   checkGestionAccessApi,
   fetchGestionAccessListApi,
@@ -54,6 +55,7 @@ import {
   Search,
   X,
   IdCard,
+  Pencil,
 } from 'lucide-react';
 import { StudentCardModal } from '../../components/StudentCardModal';
 import { StudentBulkCardModal } from '../../components/StudentBulkCardModal';
@@ -83,6 +85,12 @@ export default function GestionAcademicaPage() {
   const [bulkMoveStudentIds, setBulkMoveStudentIds] = useState<string[]>([]);
   const [bulkMoveTargetClass, setBulkMoveTargetClass] = useState('');
   const [bulkMoving, setBulkMoving] = useState(false);
+
+  // Modal editar curso (nombre y docente asignado)
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [editCourseName, setEditCourseName] = useState('');
+  const [editCourseTeacher, setEditCourseTeacher] = useState('');
+  const [savingCourseEdit, setSavingCourseEdit] = useState(false);
 
   // --- SEGURIDAD: ACCESO POR CORREO AUTORIZADO (MAESTRO + CORREOS PERMITIDOS EN BD) ---
   const AUTHORIZED_ADMIN_EMAIL = '949237217yoshua@gmail.com';
@@ -2210,10 +2218,14 @@ export default function GestionAcademicaPage() {
 
                     <button
                       type="button"
-                      onClick={() => setIsAddingCourse(!isAddingCourse)}
-                      className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold px-3.5 py-2 min-h-11 rounded-xl text-sm transition"
+                      onClick={() => {
+                        if (selectedGrade) setCourseTabGrade(selectedGrade);
+                        setActiveTab('courses');
+                      }}
+                      className="bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-4 py-2 min-h-11 rounded-xl text-sm transition flex items-center gap-1.5"
                     >
-                      {isAddingCourse ? 'Cerrar' : 'Añadir curso'}
+                      <span>Administrar</span>
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
 
@@ -2682,14 +2694,28 @@ export default function GestionAcademicaPage() {
                               </p>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCourseFromTab(c.id, c.courseName)}
-                              title={`Eliminar ${c.courseName}`}
-                              className="w-10 h-10 rounded-xl text-slate-500 hover:bg-rose-100 hover:text-rose-700 flex items-center justify-center shrink-0 transition"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCourse(c);
+                                  setEditCourseName(c.courseName);
+                                  setEditCourseTeacher(c.teacherName || '');
+                                }}
+                                title={`Editar ${c.courseName}`}
+                                className="w-10 h-10 rounded-xl text-slate-500 hover:bg-burgundy-100 hover:text-burgundy-900 flex items-center justify-center transition"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCourseFromTab(c.id, c.courseName)}
+                                title={`Eliminar ${c.courseName}`}
+                                className="w-10 h-10 rounded-xl text-slate-500 hover:bg-rose-100 hover:text-rose-700 flex items-center justify-center transition"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -3240,6 +3266,107 @@ export default function GestionAcademicaPage() {
           </div>
         );
       })()}
+
+      {/* Modal Editar Curso (Nombre y Docente Asignado) */}
+      {editingCourse && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 border border-slate-200">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900">Editar curso</h3>
+              <button
+                type="button"
+                onClick={() => setEditingCourse(null)}
+                aria-label="Cerrar"
+                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!editCourseName.trim()) return;
+                setSavingCourseEdit(true);
+                try {
+                  await updateCourseApi(editingCourse.id, {
+                    courseName: editCourseName.trim(),
+                    teacherName: editCourseTeacher.trim() || undefined,
+                  });
+                  notify('success', 'Curso actualizado.');
+                  setEditingCourse(null);
+                  if (courseTabGrade) await loadCoursesForCourseTab(courseTabGrade);
+                  if (selectedGrade) {
+                    const updated = await fetchCoursesApi(selectedGrade);
+                    setCoursesOfGrade(updated || []);
+                  }
+                } catch (err: any) {
+                  notify('error', err.message || 'Error al actualizar curso');
+                } finally {
+                  setSavingCourseEdit(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Nombre del curso *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editCourseName}
+                  onChange={(e) => setEditCourseName(e.target.value)}
+                  className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Docente asignado
+                </label>
+                <select
+                  value={editCourseTeacher}
+                  onChange={(e) => setEditCourseTeacher(e.target.value)}
+                  className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                >
+                  <option value="">Sin docente asignado</option>
+                  {editCourseTeacher &&
+                    !users.some(
+                      (u) =>
+                        (u.role === 'DOCENTE' || u.role === 'ADMIN') &&
+                        u.name === editCourseTeacher
+                    ) && <option value={editCourseTeacher}>{editCourseTeacher}</option>}
+                  {users
+                    .filter((u) => u.role === 'DOCENTE' || u.role === 'ADMIN')
+                    .map((t) => (
+                      <option key={t.id} value={t.name}>
+                        {t.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingCourse(null)}
+                  className="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-4 py-3 text-sm min-h-11 transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCourseEdit}
+                  className="w-full sm:w-auto bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm min-h-11 transition disabled:opacity-50"
+                >
+                  {savingCourseEdit ? 'Guardando...' : 'Guardar cambios'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Modal Carnet Individual */}
       {selectedStudentForCard && (

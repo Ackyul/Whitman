@@ -636,6 +636,20 @@ export async function createCoursesBulkApi(payload: {
   return json;
 }
 
+export async function updateCourseApi(
+  id: string,
+  payload: { courseName: string; teacherName?: string }
+): Promise<any> {
+  const res = await fetchWithTimeout(`${getApiBase()}/api/academic/courses`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, ...payload }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al actualizar curso');
+  return json;
+}
+
 export async function deleteCourseApi(id: string): Promise<any> {
   const res = await fetchWithTimeout(`${getApiBase()}/api/academic/courses?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',

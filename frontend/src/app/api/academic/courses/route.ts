@@ -198,6 +198,46 @@ export async function POST(request: Request) {
   }
 }
 
+export async function PUT(request: Request) {
+  try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para editar cursos.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { id, courseName, teacherName } = body;
+    const cleanName = sanitizeString(courseName, 100);
+    const cleanTeacher = teacherName ? sanitizeString(teacherName, 150) : null;
+
+    if (!id || !cleanName) {
+      return NextResponse.json(
+        { success: false, message: 'ID y nombre del curso son obligatorios.' },
+        { status: 400 }
+      );
+    }
+
+    if (sql) {
+      await (sql as any).query(
+        `UPDATE courses SET course_name = $1, teacher_name = $2 WHERE id = $3;`,
+        [cleanName, cleanTeacher, id]
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Curso actualizado correctamente.',
+      data: { id, courseName: cleanName, teacherName: cleanTeacher },
+    });
+  } catch (err: any) {
+    console.error('Error al editar curso:', err);
+    return NextResponse.json({ success: false, message: err.message }, { status: 500 });
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
