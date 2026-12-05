@@ -705,6 +705,28 @@ export async function deleteSessionApi(id: string): Promise<any> {
   return json;
 }
 
+export async function uploadMaterialFileApi(file: File): Promise<{
+  id: string;
+  title: string;
+  url: string;
+  mimeType: string;
+  size: number;
+}> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetchWithTimeout(
+    `${getApiBase()}/api/academic/materials/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+    30000
+  );
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al subir archivo');
+  return json.data;
+}
+
 export interface AttendanceSchedule {
   entryStart: string;
   entryEnd: string;
