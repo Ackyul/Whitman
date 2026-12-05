@@ -825,7 +825,7 @@ export default function GaritaTotemRoute() {
 
             <div className="space-y-4 text-slate-900" id="parte-diario-print">
               <div className="border-b pb-3 text-center">
-                <h1 className="text-xl font-black font-serif">I.E.P. WALT WHITMAN</h1>
+                <h1 className="text-xl font-black tracking-wider">WILLMAN — ACADEMIA Y COLEGIO</h1>
                 <p className="text-xs font-bold text-slate-600">
                   PARTE DIARIO DE ASISTENCIA Y PUNTUALIDAD
                 </p>

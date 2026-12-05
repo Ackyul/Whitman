@@ -163,7 +163,7 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
       {/* Saludo del alumno */}
       <div className="bg-gradient-to-r from-burgundy-950 via-burgundy-900 to-burgundy-850 text-white rounded-2xl p-5 sm:p-6 border border-lionGold-500/30">
         <h1 className="text-xl sm:text-2xl font-black font-serif text-white">
-          ¡Hola León, {currentUser.name}!
+          ¡Hola, {currentUser.name}!
         </h1>
       </div>
 

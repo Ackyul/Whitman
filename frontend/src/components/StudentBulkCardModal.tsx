@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
 import QRCode from 'qrcode';
+import { WillmanEmblemSvg } from './WillmanLogo';
 import { X, Printer, IdCard, Users } from 'lucide-react';
 
 interface StudentBulkCardModalProps {
@@ -117,14 +118,12 @@ export const StudentBulkCardModal: React.FC<StudentBulkCardModalProps> = ({
                     {/* Header */}
                     <div className="flex items-center justify-between border-b border-lionGold-500/30 pb-1.5 relative z-10">
                       <div className="flex items-center gap-1.5">
-                        <div className="w-6 h-6 rounded bg-lionGold-500 text-burgundy-950 font-black flex items-center justify-center text-xs font-serif">
-                          W
-                        </div>
+                        <WillmanEmblemSvg theme="dark" className="w-6 h-6 shrink-0" />
                         <div>
                           <span className="text-[7.5px] font-black tracking-widest text-lionGold-400 uppercase block leading-none">
-                            Academia Whitman
+                            Academia Willman
                           </span>
-                          <h4 className="font-serif font-black text-xs text-white leading-tight">
+                          <h4 className="font-black text-xs text-white leading-tight">
                             CARNET OFICIAL
                           </h4>
                         </div>
@@ -174,7 +173,7 @@ export const StudentBulkCardModal: React.FC<StudentBulkCardModalProps> = ({
                     {/* Footer */}
                     <div className="flex items-center justify-between border-t border-lionGold-500/30 pt-1 text-[7.5px] text-slate-300 relative z-10">
                       <span>Control de Acceso Garita</span>
-                      <span className="font-mono font-bold text-lionGold-400">WHITMAN</span>
+                      <span className="font-mono font-bold text-lionGold-400">WILLMAN</span>
                     </div>
                   </div>
                 );

@@ -373,7 +373,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
         maxScore: 20,
         evaluationType,
         period: selectedPeriod === 'TODOS' ? defaultPeriodValue : selectedPeriod,
-        teacherName: currentUser?.name || 'Docente Whitman',
+        teacherName: currentUser?.name || 'Docente Willman',
         feedback: feedback.trim(),
       });
 
@@ -415,7 +415,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
           maxScore: 20,
           evaluationType: rosterEvalType,
           period: selectedPeriod === 'TODOS' ? defaultPeriodValue : selectedPeriod,
-          teacherName: currentUser?.name || 'Docente Whitman',
+          teacherName: currentUser?.name || 'Docente Willman',
           feedback: rosterFeedbacks[student.id] || '',
         });
       }
@@ -571,7 +571,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
       maxScore: 20,
       evaluationType: excelEvalType,
       period: selectedPeriod === 'TODOS' ? defaultPeriodValue : selectedPeriod,
-      teacherName: currentUser?.name || 'Docente Whitman',
+      teacherName: currentUser?.name || 'Docente Willman',
       feedback: r.feedback || '',
     }));
 

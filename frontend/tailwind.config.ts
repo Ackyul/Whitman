@@ -9,34 +9,36 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Paleta oficial WILLMAN: Azul Real / Azul Noche (mantiene el token burgundy para compatibilidad)
         burgundy: {
-          50: '#fdf2f4',
-          100: '#fbe8ec',
-          200: '#f7d1d9',
-          300: '#f0abb8',
-          400: '#e4788f',
-          500: '#d44c68',
-          600: '#bd3350',
-          700: '#9e233d',
-          800: '#800020', // Vino Borgoña Clásico Whitman
-          900: '#580c19', // Vino Oscuro / Borgoña Profundo
-          950: '#38040d',
+          50: '#eef5ff',
+          100: '#d9e8ff',
+          200: '#bcd6ff',
+          300: '#8ebbff',
+          400: '#5996ff',
+          500: '#296eff',
+          600: '#1450eb',
+          700: '#0c3cc9',
+          800: '#082d99',
+          850: '#06247d',
+          900: '#041a5e',
+          950: '#020f3b',
         },
+        // Acento oficial WILLMAN: Amarillo Escudo
         lionGold: {
-          300: '#fcd34d',
-          400: '#fbbf24',
-          500: '#f59e0b',
-          600: '#d97706',
-          700: '#b45309',
+          300: '#fef08a',
+          400: '#fde047',
+          500: '#ffd400',
+          600: '#eab308',
+          700: '#ca8a04',
         }
       },
       boxShadow: {
-        'burgundy-glow': '0 0 25px -5px rgba(128, 0, 32, 0.4)',
-        'gold-glow': '0 0 25px -5px rgba(245, 158, 11, 0.4)',
+        'burgundy-glow': '0 0 25px -5px rgba(8, 45, 153, 0.45)',
+        'gold-glow': '0 0 25px -5px rgba(255, 212, 0, 0.45)',
       }
     },
   },
   plugins: [],
 };
 export default config;
-

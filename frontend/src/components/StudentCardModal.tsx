@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
 import QRCode from 'qrcode';
+import { WillmanEmblemSvg } from './WillmanLogo';
 import {
   X,
   Printer,
@@ -103,15 +104,13 @@ export const StudentCardModal: React.FC<StudentCardModalProps> = ({
                 {/* Top: Logo y Encabezado */}
                 <div className="flex items-center justify-between border-b border-lionGold-500/30 pb-2 relative z-10">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-lionGold-500 text-burgundy-950 font-black flex items-center justify-center text-sm font-serif">
-                      W
-                    </div>
+                    <WillmanEmblemSvg theme="dark" className="w-8 h-8 shrink-0" />
                     <div>
                       <span className="text-[10px] font-bold text-lionGold-300 block leading-none">
-                        Academia Preuniversitaria
+                        Academia y Colegio
                       </span>
-                      <h4 className="font-serif font-black text-sm sm:text-base tracking-wider text-white leading-tight">
-                        WHITMAN
+                      <h4 className="font-black text-sm sm:text-base tracking-wider text-white leading-tight">
+                        WILLMAN
                       </h4>
                     </div>
                   </div>
@@ -184,7 +183,7 @@ export const StudentCardModal: React.FC<StudentCardModalProps> = ({
                 {/* Footer institucional */}
                 <div className="flex items-center justify-between border-t border-lionGold-500/30 pt-1.5 text-[10px] text-slate-300 relative z-10">
                   <span>Identificación académica</span>
-                  <span className="font-mono font-bold text-lionGold-400">WHITMAN</span>
+                  <span className="font-mono font-bold text-lionGold-400">WILLMAN</span>
                 </div>
               </div>
 
@@ -238,7 +237,7 @@ export const StudentCardModal: React.FC<StudentCardModalProps> = ({
                       Dirección Académica
                     </p>
                     <p className="text-[10px] text-slate-500 mt-0.5">
-                      Academia Whitman
+                      Academia Willman
                     </p>
                   </div>
                 </div>

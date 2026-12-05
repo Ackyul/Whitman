@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useWhitman } from '../context/WhitmanContext';
 import { UserBubbleMenu } from './UserBubbleMenu';
+import { WillmanLogo } from './WillmanLogo';
 import { Home, CalendarCheck, GraduationCap, ScanLine, Award } from 'lucide-react';
 
 interface TopNavBarProps {
@@ -77,11 +78,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
-            <Link
-              href="/dashboard"
-              className="font-serif font-black text-xl tracking-wider text-burgundy-950 uppercase shrink-0"
-            >
-              WHITMAN
+            <Link href="/dashboard" className="inline-flex items-center shrink-0">
+              <WillmanLogo variant="horizontal" theme="light" size="sm" />
             </Link>
 
             {/* Navegación desktop */}

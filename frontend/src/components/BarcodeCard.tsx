@@ -1,6 +1,6 @@
 import React from 'react';
 import { User } from '../types';
-import { WhitmanLionMascot } from './WhitmanLionMascot';
+import { WillmanEmblemSvg } from './WillmanLogo';
 
 interface BarcodeCardProps {
   user: User;
@@ -46,10 +46,10 @@ export const BarcodeCard: React.FC<BarcodeCardProps> = ({ user, onPrint }) => {
       {/* Cabecera del carnet */}
       <div className="bg-burgundy-900 p-3.5 rounded-xl text-white flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <WhitmanLionMascot size="sm" />
+          <WillmanEmblemSvg theme="dark" className="w-8 h-8 shrink-0" />
           <div className="min-w-0">
-            <h4 className="font-serif font-black text-sm leading-tight truncate">
-              WHITMAN
+            <h4 className="font-black text-sm leading-tight truncate tracking-wider">
+              WILLMAN
             </h4>
             <span className="text-xs text-lionGold-300 font-medium block truncate">
               {user.level === 'ACADEMIA' ? 'Academia' : 'Secundaria'}
@@ -103,7 +103,7 @@ export const BarcodeCard: React.FC<BarcodeCardProps> = ({ user, onPrint }) => {
       {user.parentDni && (
         <div className="pt-2 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
           <span>Apoderado: {user.parentDni}</span>
-          <span className="font-semibold text-slate-700">Whitman</span>
+          <span className="font-semibold text-slate-700">Willman</span>
         </div>
       )}
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { useWhitman } from '../context/WhitmanContext';
+import { WillmanLogo } from './WillmanLogo';
 
 export const Header: React.FC = () => {
   const pathname = usePathname();
@@ -30,11 +31,8 @@ export const Header: React.FC = () => {
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14 sm:h-16 gap-4">
-          <Link
-            href="/"
-            className="font-serif font-black text-xl tracking-wider text-burgundy-950 uppercase shrink-0"
-          >
-            WHITMAN
+          <Link href="/" className="inline-flex items-center shrink-0">
+            <WillmanLogo variant="horizontal" theme="light" size="sm" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">

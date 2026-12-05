@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useWhitman } from '../../context/WhitmanContext';
+import { WillmanLogo } from '../../components/WillmanLogo';
 import { UserRole } from '../../types';
 import {
   AlertCircle,
@@ -66,12 +67,9 @@ export default function LoginPage() {
   return (
     <div className="min-h-[80vh] flex flex-col justify-center max-w-md mx-auto px-4 py-6 space-y-6">
       {/* Logo */}
-      <div className="text-center">
-        <Link
-          href="/"
-          className="inline-block font-serif font-black text-3xl tracking-wider text-burgundy-950 uppercase"
-        >
-          WHITMAN
+      <div className="flex justify-center">
+        <Link href="/" className="inline-flex">
+          <WillmanLogo variant="horizontal" theme="light" size="md" />
         </Link>
       </div>
 

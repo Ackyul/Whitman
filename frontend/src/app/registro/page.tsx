@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useWhitman } from '../../context/WhitmanContext';
-import { WhitmanLionMascot } from '../../components/WhitmanLionMascot';
+import { WillmanEmblemSvg } from '../../components/WillmanLogo';
 import {
   CheckCircle2,
   AlertCircle,
@@ -90,9 +90,9 @@ export default function RegistroPage() {
           <div className="bg-burgundy-950 text-white rounded-2xl p-5 border border-lionGold-500/50 text-left max-w-md mx-auto space-y-3">
             <div className="flex items-center justify-between border-b border-burgundy-800 pb-3">
               <div className="flex items-center gap-2">
-                <WhitmanLionMascot size="sm" />
-                <span className="font-serif font-black tracking-wide text-sm uppercase">
-                  WHITMAN
+                <WillmanEmblemSvg theme="dark" className="w-7 h-7 shrink-0" />
+                <span className="font-black tracking-wider text-sm uppercase">
+                  WILLMAN
                 </span>
               </div>
               <span className="text-xs font-mono bg-lionGold-500 text-burgundy-950 px-2.5 py-0.5 rounded-lg font-bold">
