@@ -49,11 +49,11 @@ export function middleware(request: NextRequest) {
 
   // 1. CAPA: Bloqueo de escáneres automatizados y bots de ataque
   if (HOSTILE_USER_AGENTS.some((bot) => userAgent.includes(bot))) {
-    return new NextResponse('Acceso bloqueado por el cortafuegos institucional de Whitman.', {
+    return new NextResponse('Acceso bloqueado por el cortafuegos institucional de Willman.', {
       status: 403,
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
-        'X-Protection': 'Whitman-Shield-Active',
+        'X-Protection': 'Willman-Shield-Active',
       },
     });
   }
@@ -64,7 +64,7 @@ export function middleware(request: NextRequest) {
       status: 404,
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
-        'X-Protection': 'Whitman-Shield-Active',
+        'X-Protection': 'Willman-Shield-Active',
       },
     });
   }
