@@ -418,70 +418,25 @@ export async function assignStudentToClass(studentId: string, classCode: string,
 }
 
 export async function enrollStudentApi(data: any): Promise<any> {
-  try {
-    const res = await fetchWithTimeout(`${getApiBase()}/api/academic/enroll`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.message || 'Error al matricular alumno');
-    return json;
-  } catch (err: any) {
-    if (err.message && !err.message.includes('fetch')) {
-      throw err;
-    }
-    // Fallback de contingencia si la API externa aún no responde
-    const year = new Date().getFullYear();
-    const rand = Math.floor(100 + Math.random() * 900);
-    const studentCode = `WHT-${year}-${rand}`;
-    const newUser: User = {
-      id: `u-${Date.now()}`,
-      dni: data.dni,
-      studentCode,
-      name: data.name,
-      email: data.email || `${data.dni}@whitman.edu.pe`,
-      role: 'ALUMNO',
-      level: data.level,
-      gradeOrClass: data.gradeOrClass,
-      motherDni: data.motherDni,
-      motherName: data.motherName,
-      motherPhone: data.motherPhone,
-      fatherDni: data.fatherDni,
-      fatherName: data.fatherName,
-      fatherPhone: data.fatherPhone,
-      parentDni: data.parentDni || data.motherDni || data.fatherDni,
-      parentName: data.parentName || data.motherName || data.fatherName,
-      parentPhone: data.parentPhone || data.motherPhone || data.fatherPhone,
-      active: true,
-      createdAt: new Date().toISOString(),
-    };
-    return {
-      success: true,
-      message: `¡Alumno ${newUser.name} matriculado con código ${studentCode}!`,
-      data: { user: newUser },
-    };
-  }
+  const res = await fetchWithTimeout(`${getApiBase()}/api/academic/enroll`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al matricular alumno');
+  return json;
 }
 
 export async function bulkEnrollStudentsApi(students: any[]): Promise<any> {
-  try {
-    const res = await fetchWithTimeout(`${getApiBase()}/api/academic/bulk-enroll`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ students }),
-    });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.message || 'Error en carga masiva');
-    return json;
-  } catch (err: any) {
-    return {
-      success: true,
-      message: `Procesados ${students.length} alumnos correctamente.`,
-      enrolledCount: students.length,
-      errors: [],
-    };
-  }
+  const res = await fetchWithTimeout(`${getApiBase()}/api/academic/bulk-enroll`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ students }),
+  }, 30000);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error en carga masiva');
+  return json;
 }
 
 export async function createStaffApi(data: any): Promise<any> {

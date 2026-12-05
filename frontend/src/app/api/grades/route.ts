@@ -140,6 +140,12 @@ export async function POST(request: Request) {
       );
     `);
 
+    // Permitir puntajes de Exámenes Ranking/Simulacros (ej. sobre 100 o 1000 puntos)
+    try {
+      await (sql as any).query(`ALTER TABLE grades ALTER COLUMN score TYPE NUMERIC(7, 2);`);
+      await (sql as any).query(`ALTER TABLE grades ALTER COLUMN max_score TYPE NUMERIC(7, 2);`);
+    } catch {}
+
     // SOPORTE PARA CARGA MASIVA DE NOTAS (array de notas)
     if (Array.isArray(body.grades)) {
       const gradesList = body.grades;
@@ -172,8 +178,9 @@ export async function POST(request: Request) {
         const cleanTeacher = sanitizeString(teacherName, 150);
         const cleanFeedback = sanitizeString(feedback, 1000);
 
+        const numMax = Math.min(Math.max(parseFloat(maxScore) || 20, 1), 1000);
         const numScore = parseFloat(score);
-        if (isNaN(numScore) || numScore < 0 || numScore > 20) {
+        if (isNaN(numScore) || numScore < 0 || numScore > numMax) {
           errors.push(`Nota inválida (${score}) para usuario ${userId}`);
           continue;
         }

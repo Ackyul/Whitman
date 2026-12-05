@@ -68,90 +68,67 @@ export async function POST(request: Request) {
       console.warn('Error fetching distinct roles:', e);
     }
 
-    // 1. Caso: PADRE / MADRE / APODERADO
+    // 1. Caso: PADRE / MADRE / APODERADO (ingresa directamente con el DNI del alumno)
     if (role === 'PADRE') {
-      // 1.1 Buscar si existe directamente como PADRE en users
-      const directParentRows = await (sql as any).query(`
-        SELECT id, dni, name, email, role, hierarchy, hierarchy_title as "hierarchyTitle", level, grade_or_class as "gradeOrClass", password, active
-        FROM users
-        WHERE TRIM(dni) = $1 AND role = 'PADRE'
-        LIMIT 1;
-      `, [cleanId]);
-
-      // 1.2 Buscar alumnos vinculados a este DNI como familiar (madre, padre o apoderado)
-      const linkedStudents = await (sql as any).query(`
+      // Buscar al alumno por su DNI o código de estudiante
+      const studentByDni = await (sql as any).query(`
         SELECT id, dni, student_code as "studentCode", name, email, role, level, grade_or_class as "gradeOrClass",
                mother_dni as "motherDni", mother_name as "motherName", mother_phone as "motherPhone",
                father_dni as "fatherDni", father_name as "fatherName", father_phone as "fatherPhone",
                parent_dni as "parentDni", parent_name as "parentName", parent_phone as "parentPhone",
                parent_relationship as "parentRelationship"
         FROM users
-        WHERE TRIM(mother_dni) = $1
-           OR TRIM(father_dni) = $1
-           OR TRIM(parent_dni) = $1
+        WHERE role = 'ALUMNO'
+          AND (TRIM(dni) = $1 OR LOWER(TRIM(student_code)) = LOWER($1))
         ORDER BY name ASC;
       `, [cleanId]);
 
-      // 1.3 Buscar si existe con otro rol (ej: DOCENTE o ALUMNO)
-      const anyUserRows = await (sql as any).query(`
-        SELECT id, dni, name, email, role, level
-        FROM users
-        WHERE TRIM(dni) = $1
-        LIMIT 1;
-      `, [cleanId]);
+      // Respaldo: si no coincide con DNI de alumno, buscar si el DNI está registrado como apoderado
+      let linkedStudents = studentByDni || [];
+      if (linkedStudents.length === 0) {
+        linkedStudents = await (sql as any).query(`
+          SELECT id, dni, student_code as "studentCode", name, email, role, level, grade_or_class as "gradeOrClass",
+                 mother_dni as "motherDni", mother_name as "motherName", mother_phone as "motherPhone",
+                 father_dni as "fatherDni", father_name as "fatherName", father_phone as "fatherPhone",
+                 parent_dni as "parentDni", parent_name as "parentName", parent_phone as "parentPhone",
+                 parent_relationship as "parentRelationship"
+          FROM users
+          WHERE role = 'ALUMNO'
+            AND (TRIM(mother_dni) = $1 OR TRIM(father_dni) = $1 OR TRIM(parent_dni) = $1)
+          ORDER BY name ASC;
+        `, [cleanId]);
+      }
 
-      if (directParentRows.length === 0 && linkedStudents.length === 0 && anyUserRows.length === 0) {
+      if (!linkedStudents || linkedStudents.length === 0) {
         return NextResponse.json(
           {
             success: false,
-            message: `No se encontró ningún estudiante ni registro vinculado al DNI "${cleanId}".`,
-            suggestion: 'Verifica el DNI ingresado o regístrate en la ficha de inscripción.',
+            message: `No se encontró ningún alumno con el DNI "${cleanId}".`,
           },
           { status: 404 }
         );
       }
 
-      let parentUser: any;
+      const firstChild = linkedStudents[0];
+      const guardianName =
+        firstChild.parentName ||
+        firstChild.fatherName ||
+        firstChild.motherName ||
+        `Apoderado de ${firstChild.name}`;
 
-      if (directParentRows.length > 0) {
-        parentUser = directParentRows[0];
-        delete parentUser.password;
-      } else if (linkedStudents.length > 0) {
-        const firstChild = linkedStudents[0];
-        const isMother = firstChild.motherDni?.trim() === cleanId;
-        const isFather = firstChild.fatherDni?.trim() === cleanId;
-        const relTitle = isMother ? 'Madre' : isFather ? 'Padre' : (firstChild.parentRelationship || 'Apoderado');
-        const guardianName = isMother ? firstChild.motherName : isFather ? firstChild.fatherName : firstChild.parentName;
-
-        parentUser = {
-          id: `family-${cleanId}`,
-          dni: cleanId,
-          name: guardianName || `${relTitle} de ${firstChild.name}`,
-          email: `${cleanId}@apoderados.whitman.edu.pe`,
-          role: 'PADRE',
-          hierarchyTitle: relTitle,
-          level: firstChild.level,
-          gradeOrClass: `${relTitle} - ${firstChild.gradeOrClass}`,
-          active: true,
-          createdAt: new Date().toISOString(),
-        };
-      } else {
-        const baseUser = anyUserRows[0];
-        parentUser = {
-          id: `family-${cleanId}`,
-          dni: cleanId,
-          name: baseUser.name,
-          email: `${cleanId}@apoderados.whitman.edu.pe`,
-          role: 'PADRE',
-          hierarchyTitle: 'Apoderado / Familiar',
-          level: baseUser.level || 'SECUNDARIA',
-          gradeOrClass: 'Apoderado',
-          active: true,
-          createdAt: new Date().toISOString(),
-        };
-      }
-
-      parentUser.availableRoles = availableRoles;
+      const parentUser: any = {
+        id: `family-${firstChild.dni}`,
+        dni: firstChild.dni,
+        name: guardianName,
+        email: `${firstChild.dni}@apoderados.willman.edu.pe`,
+        role: 'PADRE',
+        hierarchyTitle: 'Familia / Apoderado',
+        level: firstChild.level || 'ACADEMIA',
+        gradeOrClass: firstChild.gradeOrClass,
+        active: true,
+        createdAt: new Date().toISOString(),
+        availableRoles,
+      };
 
       const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
       try {

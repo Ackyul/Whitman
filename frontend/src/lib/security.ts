@@ -152,15 +152,15 @@ export async function authenticateRequest(
         `, [cleanId]);
       }
 
-      // Soporte para apoderados vinculados dinámicamente (family-<dni> o DNI en parent/mother/father_dni)
+      // Soporte para apoderados vinculados dinámicamente (family-<dni> por DNI del alumno o DNI familiar)
       if (!rows || rows.length === 0) {
         const familyDni = cleanId.startsWith('family-') ? cleanId.replace(/^family-/, '') : cleanId;
         if (familyDni) {
           const childRows = await (sql as any).query(`
-            SELECT id, parent_name, mother_name, father_name
+            SELECT id, name, parent_name, mother_name, father_name
             FROM users
             WHERE role = 'ALUMNO' AND active = true
-              AND (TRIM(parent_dni) = $1 OR TRIM(mother_dni) = $1 OR TRIM(father_dni) = $1)
+              AND (TRIM(dni) = $1 OR TRIM(parent_dni) = $1 OR TRIM(mother_dni) = $1 OR TRIM(father_dni) = $1)
             LIMIT 1;
           `, [familyDni]);
           if (childRows && childRows.length > 0) {

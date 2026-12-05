@@ -117,21 +117,15 @@ export const TeacherCoursesPanel: React.FC<Props> = ({
     };
   }, []);
 
+  // Mostrar ÚNICAMENTE los cursos asignados a este docente (nunca cursos de otros profesores)
   const myCourses = useMemo(() => {
     const teacherNorm = (currentUser.name || '').trim().toLowerCase();
-    const assigned = courses.filter((c) => {
+    if (!teacherNorm) return [];
+    return courses.filter((c) => {
       if (!c.teacherName) return false;
       const t = c.teacherName.trim().toLowerCase();
       return t === teacherNorm || t.includes(teacherNorm) || teacherNorm.includes(t);
     });
-
-    const isDirectorOrAdmin =
-      currentUser.role === 'ADMIN' ||
-      currentUser.hierarchy === 'DIRECTOR' ||
-      currentUser.hierarchy === 'COORDINADOR';
-
-    if (assigned.length > 0) return assigned;
-    return isDirectorOrAdmin ? courses : [];
   }, [courses, currentUser]);
 
   const isAcademiaCourse = (course: Course) => {

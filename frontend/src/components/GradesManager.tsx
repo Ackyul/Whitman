@@ -70,8 +70,17 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
   const [academicClasses, setAcademicClasses] = useState<AcademicClass[]>([]);
   const [academicExams, setAcademicExams] = useState<AcademicExam[]>([]);
 
-  // Pestaña activa: 'planilla' | 'excel' | 'cursos'
-  const [teacherViewTab, setTeacherViewTab] = useState<'planilla' | 'excel' | 'cursos'>('planilla');
+  // Pestaña activa docente: 'planilla' | 'excel' | 'cursos' | 'ranking'
+  const [teacherViewTab, setTeacherViewTab] = useState<'planilla' | 'excel' | 'cursos' | 'ranking'>('planilla');
+
+  // Pestaña activa alumno/padre: 'ranking' | 'cursos'
+  const [studentViewTab, setStudentViewTab] = useState<'ranking' | 'cursos'>('ranking');
+
+  // Estado para Exámenes Ranking (simulacros sobre 80 preguntas, aparte de los cursos)
+  const [rankingExamSelected, setRankingExamSelected] = useState<string>('');
+  const [rankingMaxScore, setRankingMaxScore] = useState<number>(80);
+  const [rankingScores, setRankingScores] = useState<Record<string, string>>({});
+  const [savingRanking, setSavingRanking] = useState(false);
 
   // Filtros
   const [selectedGrade, setSelectedGrade] = useState<string>('');
@@ -243,16 +252,14 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
       (c) => c.gradeName.trim().toLowerCase() === targetGrade.trim().toLowerCase()
     );
 
-    // Si el usuario es DOCENTE (y no es Admin/Director de gestión), filtrar solo sus cursos asignados
+    // Si el usuario es DOCENTE, mostrar estrictamente sus cursos asignados (nunca cursos de otros docentes)
     if (currentRole === 'DOCENTE' && currentUser?.name) {
       const teacherNameNorm = currentUser.name.trim().toLowerCase();
-      const myCourses = list.filter((c) => {
+      return list.filter((c) => {
         if (!c.teacherName) return false;
         const cTNorm = c.teacherName.trim().toLowerCase();
         return cTNorm === teacherNameNorm || cTNorm.includes(teacherNameNorm) || teacherNameNorm.includes(cTNorm);
       });
-      // Si tiene cursos asignados específicamente a su nombre, mostrar solo esos. Si aún no le asignaron, mostrar la lista completa
-      if (myCourses.length > 0) return myCourses;
     }
 
     return list;
@@ -658,16 +665,38 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
       studentInfo?.gradeOrClass
     );
 
-    const myGrades = grades.filter(
-      (g) =>
-        (g.userId === studentInfo?.id || g.userDni === studentInfo?.dni) &&
-        (selectedPeriod === 'TODOS' || !g.period || g.period === selectedPeriod)
+    const allMyGrades = grades.filter(
+      (g) => g.userId === studentInfo?.id || g.userDni === studentInfo?.dni
     );
 
+    const isRankingRecord = (g: GradeRecord) =>
+      g.evaluationType === 'SIMULACRO' ||
+      (g.course || '').trim().toLowerCase() === 'examen ranking' ||
+      academicExams.some((ex) => ex.name.trim().toLowerCase() === (g.period || '').trim().toLowerCase());
+
+    const myRankingGrades = allMyGrades.filter(isRankingRecord);
+    const myCourseGrades = allMyGrades.filter((g) => !isRankingRecord(g));
+
     const overallAverage =
-      myGrades.length > 0
-        ? (myGrades.reduce((acc, curr) => acc + curr.score, 0) / myGrades.length).toFixed(1)
+      myCourseGrades.length > 0
+        ? (myCourseGrades.reduce((acc, curr) => acc + curr.score, 0) / myCourseGrades.length).toFixed(1)
         : null;
+
+    // Calcular puesto automático en cada examen ranking
+    const getRankForExam = (record: GradeRecord) => {
+      const sameExam = grades
+        .filter(
+          (g) =>
+            isRankingRecord(g) &&
+            (g.title || g.period || '').trim().toLowerCase() ===
+              (record.title || record.period || '').trim().toLowerCase()
+        )
+        .sort((a, b) => b.score - a.score);
+      const pos = sameExam.findIndex(
+        (g) => g.id === record.id || g.userDni === record.userDni
+      );
+      return pos >= 0 ? { pos: pos + 1, total: sameExam.length } : null;
+    };
 
     return (
       <div className="space-y-4">
@@ -689,7 +718,7 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
           </div>
         )}
 
-        {/* Resumen */}
+        {/* Resumen + Separación Exámenes Ranking vs Por Curso */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -703,89 +732,150 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
               )}
             </div>
 
-            <div className="bg-burgundy-900 text-white px-4 py-2.5 rounded-xl text-right shrink-0">
-              <span className="text-xs text-lionGold-400 font-semibold block">Promedio</span>
-              <span className="text-lg font-black font-mono">
-                {overallAverage ? `${overallAverage} / 20` : '—'}
-              </span>
-            </div>
+            {overallAverage && (
+              <div className="bg-burgundy-900 text-white px-4 py-2.5 rounded-xl text-right shrink-0">
+                <span className="text-xs text-lionGold-400 font-semibold block">Promedio</span>
+                <span className="text-lg font-black font-mono">{overallAverage} / 20</span>
+              </div>
+            )}
           </div>
 
-          {activePeriods.length > 0 && (
-            <select
-              value={selectedPeriod}
-              onChange={(e) => setSelectedPeriod(e.target.value)}
-              aria-label={isAcademiaMode ? 'Filtrar por examen ranking' : 'Filtrar por periodo'}
-              className="w-full sm:w-auto text-base sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-800 rounded-xl px-3.5 py-3 min-h-11"
+          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setStudentViewTab('ranking')}
+              className={`min-h-11 px-3 py-2.5 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 ${
+                studentViewTab === 'ranking'
+                  ? 'bg-white text-burgundy-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
-              <option value="TODOS">
-                {isAcademiaMode ? 'Todos los exámenes' : 'Todos los periodos'}
-              </option>
-              {activePeriods.map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
-          )}
+              <Award className="w-4 h-4 shrink-0" />
+              <span>Ranking ({myRankingGrades.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStudentViewTab('cursos')}
+              className={`min-h-11 px-3 py-2.5 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 ${
+                studentViewTab === 'cursos'
+                  ? 'bg-white text-burgundy-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>Por curso ({myCourseGrades.length})</span>
+            </button>
+          </div>
         </div>
 
-        {/* Lista de cursos */}
-        {coursesForCurrentGrade.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-            <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-sm font-semibold text-slate-500">Aún no hay cursos registrados.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {coursesForCurrentGrade.map((crs) => {
-              const courseEvals = myGrades.filter(
-                (g) => g.course.trim().toLowerCase() === crs.courseName.trim().toLowerCase()
-              );
-              const courseAvg =
-                courseEvals.length > 0
-                  ? (courseEvals.reduce((a, b) => a + b.score, 0) / courseEvals.length).toFixed(1)
-                  : null;
-
-              return (
-                <div
-                  key={crs.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div className="min-w-0">
-                      <h3 className="text-base font-bold text-slate-900 truncate">{crs.courseName}</h3>
-                      {crs.teacherName && (
-                        <p className="text-xs text-slate-500 truncate">Prof. {crs.teacherName}</p>
-                      )}
+        {/* SECCIÓN 1: EXÁMENES RANKING / SIMULACROS (SOBRE 80) */}
+        {studentViewTab === 'ranking' && (
+          myRankingGrades.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+              <Award className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="text-sm font-semibold text-slate-500">
+                Aún no hay exámenes ranking publicados.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {myRankingGrades.map((ev) => {
+                const rank = getRankForExam(ev);
+                return (
+                  <div
+                    key={ev.id}
+                    className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-base font-bold text-slate-900 truncate">
+                          {ev.title || ev.period}
+                        </h4>
+                        {rank && (
+                          <span className="text-xs font-bold bg-lionGold-500 text-burgundy-950 px-2 py-0.5 rounded-md">
+                            Puesto #{rank.pos} de {rank.total}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        {ev.date}
+                        {ev.feedback ? ` • ${ev.feedback}` : ''}
+                      </p>
                     </div>
-                    <span className="text-sm font-bold text-burgundy-900 shrink-0 font-mono">
-                      {courseAvg ? `Prom. ${courseAvg}` : 'Sin notas'}
-                    </span>
+                    <div className="bg-burgundy-900 text-white px-3.5 py-2 rounded-xl font-mono font-black text-base shrink-0">
+                      {ev.score}
+                      <span className="text-xs text-lionGold-400 font-semibold">
+                        {' '}/ {ev.maxScore || 80}
+                      </span>
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+          )
+        )}
 
-                  {courseEvals.length === 0 ? (
-                    <p className="text-sm text-slate-400 py-1">Sin calificaciones todavía.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {courseEvals.map((ev) => (
-                        <div
-                          key={ev.id}
-                          className="bg-slate-50 p-3 rounded-xl flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-900 truncate">{ev.title}</p>
-                            <p className="text-xs text-slate-500">
-                              {EVAL_TYPE_LABELS[ev.evaluationType] || ev.evaluationType}
-                            </p>
-                          </div>
-                          {getScoreBadge(ev.score)}
-                        </div>
-                      ))}
+        {/* SECCIÓN 2: NOTAS POR CURSO (PRÁCTICAS) */}
+        {studentViewTab === 'cursos' && (
+          coursesForCurrentGrade.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+              <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="text-sm font-semibold text-slate-500">Aún no hay cursos registrados.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {coursesForCurrentGrade.map((crs) => {
+                const courseEvals = myCourseGrades.filter(
+                  (g) => g.course.trim().toLowerCase() === crs.courseName.trim().toLowerCase()
+                );
+                const courseAvg =
+                  courseEvals.length > 0
+                    ? (courseEvals.reduce((a, b) => a + b.score, 0) / courseEvals.length).toFixed(1)
+                    : null;
+
+                return (
+                  <div
+                    key={crs.id}
+                    className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-slate-900 truncate">{crs.courseName}</h3>
+                        {crs.teacherName && (
+                          <p className="text-xs text-slate-500 truncate">Prof. {crs.teacherName}</p>
+                        )}
+                      </div>
+                      <span className="text-sm font-bold text-burgundy-900 shrink-0 font-mono">
+                        {courseAvg ? `Prom. ${courseAvg}` : 'Sin notas'}
+                      </span>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+
+                    {courseEvals.length === 0 ? (
+                      <p className="text-sm text-slate-400 py-1">Sin calificaciones todavía.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {courseEvals.map((ev) => (
+                          <div
+                            key={ev.id}
+                            className="bg-slate-50 p-3 rounded-xl flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-slate-900 truncate">{ev.title}</p>
+                              <p className="text-xs text-slate-500">
+                                {EVAL_TYPE_LABELS[ev.evaluationType] || ev.evaluationType}
+                              </p>
+                            </div>
+                            {getScoreBadge(ev.score)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )
         )}
       </div>
     );
@@ -836,6 +926,25 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
               <Layers className="w-4 h-4" />
               <span>Cursos y notas</span>
             </button>
+
+            {canManageExams && (
+              <button
+                onClick={() => {
+                  setTeacherViewTab('ranking');
+                  if (!rankingExamSelected && academicExams.length > 0) {
+                    setRankingExamSelected(academicExams[0].name);
+                  }
+                }}
+                className={`min-h-11 px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+                  teacherViewTab === 'ranking'
+                    ? 'bg-burgundy-900 text-white shadow-xs'
+                    : 'text-burgundy-900 hover:bg-white/70'
+                }`}
+              >
+                <Award className="w-4 h-4" />
+                <span>Exámenes Ranking</span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1440,6 +1549,252 @@ export const GradesManager: React.FC<GradesManagerProps> = ({
           )}
         </div>
       )}
+
+      {/* PESTAÑA D: EXÁMENES RANKING / SIMULACROS (APARTE DE CURSOS, SOBRE 80 PREGUNTAS) */}
+      {teacherViewTab === 'ranking' && canManageExams && (() => {
+        const activeExamName = rankingExamSelected || academicExams[0]?.name || '';
+        const rankingResults = grades
+          .filter(
+            (g) =>
+              (g.evaluationType === 'SIMULACRO' ||
+                (g.course || '').trim().toLowerCase() === 'examen ranking') &&
+              (!activeExamName ||
+                (g.title || g.period || '').trim().toLowerCase() ===
+                  activeExamName.trim().toLowerCase())
+          )
+          .sort((a, b) => b.score - a.score);
+
+        const handleSaveRankingGrades = async () => {
+          if (!activeExamName) {
+            alert('Primero crea o selecciona un Examen Ranking.');
+            return;
+          }
+          const payload: any[] = [];
+          for (const st of studentsInSelection) {
+            const val = rankingScores[st.id];
+            if (val !== undefined && val !== '') {
+              const num = parseFloat(val);
+              if (isNaN(num) || num < 0 || num > rankingMaxScore) {
+                alert(`Puntaje inválido para ${st.name} (0 a ${rankingMaxScore}).`);
+                return;
+              }
+              payload.push({
+                userId: st.id,
+                userName: st.name,
+                userDni: st.dni,
+                course: 'Examen Ranking',
+                title: activeExamName,
+                score: num,
+                maxScore: rankingMaxScore,
+                evaluationType: 'SIMULACRO',
+                period: activeExamName,
+                teacherName: currentUser?.name || 'Dirección Willman',
+                feedback: `Sobre ${rankingMaxScore} preguntas`,
+              });
+            }
+          }
+          if (payload.length === 0) {
+            alert('Ingresa al menos un puntaje.');
+            return;
+          }
+          setSavingRanking(true);
+          try {
+            const res = await createGradesBulk(payload);
+            alert(res.message || 'Puntajes del Ranking guardados.');
+            setRankingScores({});
+            onRefresh();
+          } catch (err: any) {
+            alert(err.message || 'Error al guardar puntajes');
+          } finally {
+            setSavingRanking(false);
+          }
+        };
+
+        return (
+          <div className="space-y-4">
+            {/* Configuración del Examen Ranking */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h3 className="text-base font-bold text-slate-900">
+                  Exámenes Ranking / Simulacros
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowExamModal(true)}
+                  className="w-full sm:w-auto bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-2.5 text-sm min-h-11 flex items-center justify-center gap-1.5 transition"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Crear / gestionar exámenes</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <select
+                  value={selectedGrade}
+                  onChange={(e) => {
+                    setSelectedGrade(e.target.value);
+                    setSelectedSection('TODAS');
+                  }}
+                  aria-label="Ciclo o grado"
+                  className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                >
+                  {academicGrades.map((g) => (
+                    <option key={g.id} value={g.name}>{g.name}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={selectedSection}
+                  onChange={(e) => setSelectedSection(e.target.value)}
+                  aria-label="Aula"
+                  className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                >
+                  <option value="TODAS">Todas las aulas</option>
+                  {availableSections.map((sec) => (
+                    <option key={sec} value={sec}>{sec}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={activeExamName}
+                  onChange={(e) => setRankingExamSelected(e.target.value)}
+                  aria-label="Examen Ranking"
+                  className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white text-burgundy-900"
+                >
+                  {academicExams.length === 0 ? (
+                    <option value="">Crea un examen primero</option>
+                  ) : (
+                    academicExams.map((ex) => (
+                      <option key={ex.id} value={ex.name}>{ex.name}</option>
+                    ))
+                  )}
+                </select>
+
+                <select
+                  value={rankingMaxScore}
+                  onChange={(e) => setRankingMaxScore(Number(e.target.value))}
+                  aria-label="Escala de puntaje"
+                  className="w-full text-base sm:text-sm font-semibold border border-slate-200 rounded-xl px-3.5 py-3 min-h-11 bg-white"
+                >
+                  <option value={80}>Sobre 80 preguntas</option>
+                  <option value={100}>Sobre 100 puntos</option>
+                  <option value={20}>Sobre 20 puntos</option>
+                </select>
+              </div>
+
+              {/* Subir puntajes por alumno */}
+              {academicExams.length === 0 ? (
+                <div className="p-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                  <Award className="w-8 h-8 text-slate-300 mx-auto" />
+                  <p className="text-sm font-semibold text-slate-500">
+                    Crea primero un Examen Ranking para registrar los puntajes sobre 80.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500">
+                      Ingresar puntajes ({studentsInSelection.length} alumnos)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSaveRankingGrades}
+                      disabled={savingRanking || studentsInSelection.length === 0}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl px-4 py-2.5 text-sm min-h-11 flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>{savingRanking ? 'Guardando...' : 'Guardar Ranking'}</span>
+                    </button>
+                  </div>
+
+                  {studentsInSelection.length === 0 ? (
+                    <p className="text-sm text-slate-400 text-center py-4">
+                      No hay alumnos en este ciclo/aula.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-80 overflow-y-auto">
+                      {studentsInSelection.map((st) => (
+                        <div
+                          key={st.id}
+                          className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-900 truncate">{st.name}</p>
+                            <p className="text-xs text-slate-500 font-mono">DNI {st.dni}</p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <input
+                              type="number"
+                              min="0"
+                              max={rankingMaxScore}
+                              step="0.5"
+                              placeholder={`0-${rankingMaxScore}`}
+                              value={rankingScores[st.id] || ''}
+                              onChange={(e) =>
+                                setRankingScores((prev) => ({ ...prev, [st.id]: e.target.value }))
+                              }
+                              className="w-24 text-center font-mono font-bold text-base py-2 rounded-xl border border-slate-300 bg-white"
+                            />
+                            <span className="text-xs font-bold text-slate-400">/{rankingMaxScore}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Cuadro de Mérito / Puestos */}
+            {rankingResults.length > 0 && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+                <h4 className="text-base font-bold text-slate-900">
+                  Cuadro de Mérito — {activeExamName} ({rankingResults.length})
+                </h4>
+                <div className="space-y-2">
+                  {rankingResults.map((rec, idx) => (
+                    <div
+                      key={rec.id}
+                      className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-8 h-8 rounded-lg font-mono font-black text-sm flex items-center justify-center shrink-0 ${
+                            idx === 0
+                              ? 'bg-lionGold-500 text-burgundy-950'
+                              : idx <= 2
+                              ? 'bg-burgundy-900 text-white'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate">{rec.userName}</p>
+                          <p className="text-xs text-slate-500 truncate">{rec.gradeOrClass}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono font-black text-sm bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-burgundy-900">
+                          {rec.score} / {rec.maxScore || 80}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteGrade(rec.id, rec.title)}
+                          aria-label="Eliminar resultado"
+                          className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Modal Individual */}
       {showGradeModal && (

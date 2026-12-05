@@ -132,7 +132,11 @@ export default function LoginPage() {
               htmlFor="login-identifier"
               className="block text-sm font-bold text-slate-800 mb-1.5"
             >
-              {selectedRole === 'ALUMNO' ? 'DNI o código' : 'DNI'}
+              {selectedRole === 'ALUMNO'
+                ? 'DNI o código'
+                : selectedRole === 'PADRE'
+                ? 'DNI del alumno'
+                : 'DNI'}
             </label>
             <input
               id="login-identifier"
@@ -141,6 +145,8 @@ export default function LoginPage() {
               placeholder={
                 selectedRole === 'ALUMNO'
                   ? 'Ingresa tu DNI o código'
+                  : selectedRole === 'PADRE'
+                  ? 'Ingresa el DNI del alumno'
                   : 'Ingresa tu DNI'
               }
               value={identifier}
@@ -150,7 +156,7 @@ export default function LoginPage() {
             />
             {selectedRole === 'PADRE' && (
               <p className="text-xs text-slate-500 mt-1.5">
-                Ingreso directo sin contraseña.
+                Solo ingresa el DNI de tu hijo(a), sin contraseña.
               </p>
             )}
           </div>
