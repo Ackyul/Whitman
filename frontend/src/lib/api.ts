@@ -128,7 +128,7 @@ export async function loginUser(
       return {
         success: true,
         user: student,
-        message: `¡Bienvenido León ${student.name}!`,
+        message: `¡Bienvenido, ${student.name}!`,
       };
     }
 

@@ -230,7 +230,7 @@ export async function POST(request: Request) {
       delete student.password;
       return NextResponse.json({
         success: true,
-        message: `¡Bienvenido León ${student.name}!`,
+        message: `¡Bienvenido, ${student.name}!`,
         user: student,
         sessionToken,
         availableRoles,

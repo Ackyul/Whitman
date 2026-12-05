@@ -30,7 +30,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
     } catch {}
   }, []);
 
-  if (!currentUser || pathname === '/') {
+  if (!currentUser || pathname === '/' || pathname === '/login' || pathname === '/registro') {
     return null;
   }
 
