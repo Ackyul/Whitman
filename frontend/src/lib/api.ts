@@ -544,8 +544,9 @@ export async function createAcademicGradeApi(name: string, level: string): Promi
   return json;
 }
 
-export async function deleteAcademicGradeApi(id?: string, name?: string): Promise<any> {
+export async function deleteAcademicGradeApi(id?: string, name?: string, all?: boolean): Promise<any> {
   const params = new URLSearchParams();
+  if (all) params.set('all', 'true');
   if (id) params.set('id', id);
   if (name) params.set('name', name);
 
