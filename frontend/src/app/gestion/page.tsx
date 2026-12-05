@@ -109,14 +109,16 @@ export default function GestionAcademicaPage() {
   // Cargar sesión de Google guardada y verificar si sigue autorizada en BD
   useEffect(() => {
     let active = true;
-    (async () => {
-      try {
-        const savedGoogle = localStorage.getItem('whitman_google_admin_session');
-        if (savedGoogle) {
-          const parsed = JSON.parse(savedGoogle);
-          const gEmail = (parsed?.email || '').toLowerCase().trim();
-          if (gEmail) {
-            const check = await checkGestionAccessApi(gEmail);
+    try {
+      const savedGoogle = localStorage.getItem('whitman_google_admin_session');
+      if (savedGoogle) {
+        const parsed = JSON.parse(savedGoogle);
+        const gEmail = (parsed?.email || '').toLowerCase().trim();
+        if (gEmail === AUTHORIZED_ADMIN_EMAIL) {
+          setGoogleAdmin(parsed);
+          setDbEmailAllowed(true);
+        } else if (gEmail) {
+          checkGestionAccessApi(gEmail).then((check) => {
             if (!active) return;
             if (check.allowed) {
               setGoogleAdmin(parsed);
@@ -124,12 +126,12 @@ export default function GestionAcademicaPage() {
             } else {
               localStorage.removeItem('whitman_google_admin_session');
             }
-          }
+          });
         }
-      } catch (e) {
-        console.warn('Error al leer sesión de Google:', e);
       }
-    })();
+    } catch (e) {
+      console.warn('Error al leer sesión de Google:', e);
+    }
     return () => {
       active = false;
     };
@@ -182,7 +184,7 @@ export default function GestionAcademicaPage() {
 
   // Cargar Google GSI e inicializar renderButton y prompt
   useEffect(() => {
-    if (googleAdmin) return;
+    if (hasAccess || googleAdmin) return;
 
     let isMounted = true;
 
@@ -248,7 +250,7 @@ export default function GestionAcademicaPage() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [googleAdmin, googleClientId]);
+  }, [hasAccess, googleAdmin, googleClientId]);
 
   const handleCustomGoogleLogin = () => {
     const google = (window as any).google;
@@ -1210,7 +1212,7 @@ export default function GestionAcademicaPage() {
         </div>
       ) : (
         /* ACCESO PERMITIDO - MÓDULO ADMINISTRATIVO COMPLETO */
-        <div className="space-y-4">
+        <div key="gestion-panel" className="space-y-4">
 
           {/* RESPALDO DE DATOS */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 p-4 rounded-2xl">
