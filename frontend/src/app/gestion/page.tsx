@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useWhitman } from '../../context/WhitmanContext';
 import {
   fetchAcademicClasses,
@@ -67,6 +68,7 @@ interface GoogleAdminProfile {
 }
 
 export default function GestionAcademicaPage() {
+  const router = useRouter();
   const { users, currentUser, refreshData } = useWhitman();
   const [activeTab, setActiveTab] = useState<'individual' | 'classes' | 'staff' | 'courses' | 'bulk'>('individual');
 
@@ -117,6 +119,13 @@ export default function GestionAcademicaPage() {
   );
 
   const hasAccess = !manualLocked && (isMasterAdmin || dbEmailAllowed);
+
+  // Alumnos y padres nunca deben ver la pantalla de Gestión (redirigir a su inicio)
+  useEffect(() => {
+    if (currentUser && (currentUser.role === 'ALUMNO' || currentUser.role === 'PADRE') && !hasAccess) {
+      router.replace('/dashboard');
+    }
+  }, [currentUser, hasAccess, router]);
 
   const loadAllowedEmails = async () => {
     const list = await fetchGestionAccessListApi();
@@ -1138,35 +1147,37 @@ export default function GestionAcademicaPage() {
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-            Gestión
-          </h1>
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-bold transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Inicio</span>
-          </Link>
-        </div>
-
-        {googleAdmin && (
-          <div className="inline-flex items-center gap-2 bg-white border border-slate-200 px-3 py-2 min-h-11 rounded-xl text-xs">
-            <span className="font-semibold text-slate-700 max-w-[160px] truncate">{googleAdmin.name || googleAdmin.email}</span>
-            <button
-              type="button"
-              onClick={handleLogoutGoogle}
-              title="Cerrar sesión de Google"
-              className="text-burgundy-900 hover:text-burgundy-800 font-bold flex items-center gap-1 cursor-pointer pl-1"
+      {hasAccess && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+              Gestión
+            </h1>
+            <Link
+              href={currentUser ? '/dashboard' : '/login'}
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-bold transition"
             >
-              <LogOut className="w-4 h-4" />
-              <span>Salir</span>
-            </button>
+              <ArrowLeft className="w-4 h-4" />
+              <span>Inicio</span>
+            </Link>
           </div>
-        )}
-      </div>
+
+          {googleAdmin && (
+            <div className="inline-flex items-center gap-2 bg-white border border-slate-200 px-3 py-2 min-h-11 rounded-xl text-xs">
+              <span className="font-semibold text-slate-700 max-w-[160px] truncate">{googleAdmin.name || googleAdmin.email}</span>
+              <button
+                type="button"
+                onClick={handleLogoutGoogle}
+                title="Cerrar sesión de Google"
+                className="text-burgundy-900 hover:text-burgundy-800 font-bold flex items-center gap-1 cursor-pointer pl-1"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Salir</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* NOTIFICACIÓN FLOTANTE */}
       {notification && (
@@ -1188,7 +1199,7 @@ export default function GestionAcademicaPage() {
 
       {/* BLOQUEO DE SEGURIDAD SI NO ESTÁ AUTENTICADO POR CORREO */}
       {!hasAccess ? (
-        <div className="max-w-md mx-auto bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 text-center space-y-5">
+        <div key="gestion-lock" className="max-w-md mx-auto bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 text-center space-y-5 mt-6">
           <div className="w-14 h-14 rounded-2xl bg-burgundy-100 text-burgundy-900 flex items-center justify-center mx-auto">
             <Lock className="w-7 h-7" />
           </div>
@@ -1224,11 +1235,11 @@ export default function GestionAcademicaPage() {
             )}
 
             <Link
-              href="/login"
+              href={currentUser ? '/dashboard' : '/login'}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-bold transition"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Volver al inicio de sesión</span>
+              <span>{currentUser ? 'Volver al inicio' : 'Volver al inicio de sesión'}</span>
             </Link>
           </div>
         </div>
