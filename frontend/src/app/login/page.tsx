@@ -25,6 +25,17 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Mostrar motivo si la sesión se cerró por inactividad o ingreso simultáneo
+  useEffect(() => {
+    try {
+      const reason = sessionStorage.getItem('whitman_logout_reason');
+      if (reason) {
+        setErrorMsg(reason);
+        sessionStorage.removeItem('whitman_logout_reason');
+      }
+    } catch {}
+  }, []);
+
   // Si ya hay sesión activa (ej. al presionar Atrás en el navegador), ir directo al panel
   useEffect(() => {
     if (currentUser && !loading && !successMsg) {

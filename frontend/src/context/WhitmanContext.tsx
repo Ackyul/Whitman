@@ -38,7 +38,7 @@ interface WhitmanContextType {
   availableRoles: UserRole[];
   switchRole: (role: UserRole) => Promise<{ success: boolean; message: string }>;
   login: (identifier: string, role: UserRole, password?: string) => Promise<{ success: boolean; message: string }>;
-  logout: () => void;
+  logout: (reason?: string) => void;
   registerNewStudent: (data: any) => Promise<{ success: boolean; message: string; user?: User }>;
   updateUserProfile: (updatedData: Partial<User>) => void;
   updateStudentDesignation: (studentId: string, level: EducationLevel, gradeOrClass: string) => void;
@@ -48,7 +48,8 @@ interface WhitmanContextType {
   showToast: (toast: { type?: 'success' | 'error' | 'info' | 'warning'; title: string; message: string; duration?: number }) => void;
 }
 
-const INACTIVITY_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000; // 30 días de persistencia de sesión
+const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos sin actividad cierra la sesión automáticamente
+const SESSION_CHECK_INTERVAL_MS = 20 * 1000; // Verificar sesión única cada 20 segundos
 const WhitmanContext = createContext<WhitmanContextType | undefined>(undefined);
 
 export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -82,7 +83,7 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
     []
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback((reason?: string) => {
     setCurrentUser(null);
     setSessionToken(null);
     setLinkedStudents([]);
@@ -90,6 +91,10 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setAvailableRoles([]);
     try {
       localStorage.removeItem('whitman_user_session');
+      localStorage.removeItem('whitman_google_admin_session');
+      if (reason) {
+        sessionStorage.setItem('whitman_logout_reason', reason);
+      }
     } catch (e) {
       console.warn('Error borrando storage:', e);
     }
@@ -107,9 +112,13 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const lastActivity = parsed.lastActivity || 0;
         const now = Date.now();
 
-        // Si han pasado más de 30 días sin actividad, la sesión ha expirado
+        // Si han pasado más de 15 minutos sin actividad, la sesión ha expirado
         if (now - lastActivity > INACTIVITY_TIMEOUT_MS) {
           localStorage.removeItem('whitman_user_session');
+          localStorage.removeItem('whitman_google_admin_session');
+          try {
+            sessionStorage.setItem('whitman_logout_reason', 'Sesión cerrada por inactividad.');
+          } catch {}
         } else if (parsed.user) {
           setCurrentUser(parsed.user);
           setCurrentRole(parsed.user.role);
@@ -134,21 +143,91 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {}
   }, []);
 
-  // Listener para actualizar último timestamp de actividad en la app
+  // Listener de actividad + auto-cierre por inactividad (15 min)
   useEffect(() => {
     if (!currentUser) return;
 
+    let lastSavedAt = Date.now();
     const handleUserActivity = () => {
-      lastActivityRef.current = Date.now();
+      const now = Date.now();
+      lastActivityRef.current = now;
+      if (now - lastSavedAt >= 15000) {
+        lastSavedAt = now;
+        try {
+          const saved = localStorage.getItem('whitman_user_session');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            localStorage.setItem(
+              'whitman_user_session',
+              JSON.stringify({ ...parsed, lastActivity: now })
+            );
+          }
+        } catch {}
+      }
     };
 
     const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
     events.forEach((evt) => window.addEventListener(evt, handleUserActivity, { passive: true }));
 
+    const inactivityTimer = setInterval(() => {
+      if (Date.now() - lastActivityRef.current >= INACTIVITY_TIMEOUT_MS) {
+        logout('Sesión cerrada automáticamente por inactividad (15 min).');
+      }
+    }, 15000);
+
     return () => {
       events.forEach((evt) => window.removeEventListener(evt, handleUserActivity));
+      clearInterval(inactivityTimer);
     };
-  }, [currentUser]);
+  }, [currentUser, logout]);
+
+  // Verificación de sesión única (cierra sesión si hay ingreso simultáneo en otro dispositivo)
+  useEffect(() => {
+    if (!currentUser || !sessionToken) return;
+
+    let cancelled = false;
+    const verifyActiveSession = async () => {
+      if (cancelled) return;
+      try {
+        const res = await fetch('/api/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifier: currentUser.dni,
+            userId: currentUser.id,
+            role: currentUser.role,
+            sessionToken,
+          }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data && data.valid === false) {
+          logout(
+            data.message ||
+              'Se detectó un inicio de sesión en otro dispositivo. Tu sesión anterior fue cerrada.'
+          );
+        }
+      } catch {
+        // Ignorar errores transitorios de red
+      }
+    };
+
+    const interval = setInterval(verifyActiveSession, SESSION_CHECK_INTERVAL_MS);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        verifyActiveSession();
+      }
+    };
+    window.addEventListener('focus', verifyActiveSession);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener('focus', verifyActiveSession);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [currentUser, sessionToken, logout]);
 
   const login = async (identifier: string, role: UserRole, password?: string) => {
     try {

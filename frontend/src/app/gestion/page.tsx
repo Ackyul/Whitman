@@ -1117,7 +1117,7 @@ export default function GestionAcademicaPage() {
             </Link>
           </div>
 
-          {googleAdmin && (
+          {!currentUser && googleAdmin && (
             <div className="inline-flex items-center gap-2 bg-white border border-slate-200 px-3 py-2 min-h-11 rounded-xl text-xs">
               <span className="font-semibold text-slate-700 max-w-[160px] truncate">{googleAdmin.name || googleAdmin.email}</span>
               <button
