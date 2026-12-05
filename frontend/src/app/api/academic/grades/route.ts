@@ -106,23 +106,13 @@ export async function DELETE(request: Request) {
         return NextResponse.json({ success: false, message: 'ID o nombre de grado requerido' }, { status: 400 });
       }
 
-      // Verificar si hay alumnos asignados a este grado
+      // Desvincular alumnos asignados a este grado y eliminar aulas asociadas
       const targetName = name || (await (sql as any).query(`SELECT name FROM academic_grades WHERE id = $1;`, [id]))?.[0]?.name;
       if (targetName) {
-        const studentCheck = await (sql as any).query(
-          `SELECT COUNT(*) as count FROM users WHERE role = 'ALUMNO' AND grade_or_class LIKE $1;`,
+        await (sql as any).query(
+          `UPDATE users SET grade_or_class = 'Sin Asignar' WHERE role = 'ALUMNO' AND grade_or_class ILIKE $1;`,
           [`%${targetName}%`]
         );
-        const count = Number(studentCheck?.[0]?.count || 0);
-        if (count > 0) {
-          return NextResponse.json(
-            {
-              success: false,
-              message: `No se puede eliminar "${targetName}" porque tiene ${count} alumno(s) matriculado(s). Primero mueve o elimina a los alumnos.`,
-            },
-            { status: 400 }
-          );
-        }
 
         // Eliminar también aulas asociadas al grado
         await (sql as any).query(`DELETE FROM academic_classes WHERE grade = $1;`, [targetName]);
