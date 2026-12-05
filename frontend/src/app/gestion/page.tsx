@@ -1055,17 +1055,16 @@ export default function GestionAcademicaPage() {
 
   const downloadSampleCsv = () => {
     const csvContent =
-      'DNI,Nombre Completo,Nivel,Grado o Aula (Opcional),DNI Apoderado,Nombre Apoderado,Celular\n' +
-      '78123001,Alonso Ramos Flores,PRIMARIA,3ro Primaria,40119901,Don Pedro Ramos,991001122\n' +
-      '78123002,Mariana Salas Cuadros,PRIMARIA,3ro Primaria,40119902,Sra. Elena Cuadros,991001133\n' +
-      '75123001,Bryan Mendoza Ortiz,SECUNDARIA,5to Secundaria - Alfa,40119903,Don Julio Mendoza,991001144\n' +
-      '75123002,Andrea Carpio Luna,SECUNDARIA,3ro Secundaria,40119904,Sra. Sonia Luna,991001155\n';
+      'DNI,Nombre Completo,Nivel,Grado o Aula (Opcional),Celular\n' +
+      '78123001,Alonso Ramos Flores,ACADEMIA,UNSA,991001122\n' +
+      '78123002,Mariana Salas Cuadros,ACADEMIA,UNSA,991001133\n' +
+      '75123001,Bryan Mendoza Ortiz,SECUNDARIA,5to Secundaria,991001144\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', 'Plantilla_Matricula_Whitman_2026.csv');
+    link.setAttribute('download', 'Plantilla_Matricula_Willman_2026.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1477,148 +1476,6 @@ export default function GestionAcademicaPage() {
                     </div>
                   </div>
 
-                  {/* Sección Familiar */}
-                  <div className="space-y-3 pt-4 border-t border-slate-100">
-                    <h3 className="text-sm font-bold text-burgundy-900">
-                      Apoderados (opcional)
-                    </h3>
-
-                    {/* 1. Datos de la Madre */}
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                      <p className="text-sm font-bold text-slate-800">Madre</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-600 mb-1">DNI</label>
-                          <input
-                            type="text"
-                            maxLength={8}
-                            placeholder="Ej: 41011197"
-                            value={studentForm.motherDni}
-                            onChange={(e) => setStudentForm({ ...studentForm, motherDni: e.target.value })}
-                            className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono bg-white focus:outline-none focus:border-burgundy-700"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-600 mb-1">Nombres</label>
-                          <input
-                            type="text"
-                            placeholder="Ej: Lizbeth Huaccoto"
-                            value={studentForm.motherName}
-                            onChange={(e) => setStudentForm({ ...studentForm, motherName: e.target.value })}
-                            className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm bg-white focus:outline-none focus:border-burgundy-700"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-600 mb-1">Celular</label>
-                          <input
-                            type="tel"
-                            placeholder="+51 945572343"
-                            value={studentForm.motherPhone}
-                            onChange={(e) => setStudentForm({ ...studentForm, motherPhone: e.target.value })}
-                            className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono bg-white focus:outline-none focus:border-burgundy-700"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 2. Datos del Padre */}
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                      <p className="text-sm font-bold text-slate-800">Padre</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-600 mb-1">DNI</label>
-                          <input
-                            type="text"
-                            maxLength={8}
-                            placeholder="Ej: 40998877"
-                            value={studentForm.fatherDni}
-                            onChange={(e) => setStudentForm({ ...studentForm, fatherDni: e.target.value })}
-                            className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono bg-white focus:outline-none focus:border-burgundy-700"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-600 mb-1">Nombres</label>
-                          <input
-                            type="text"
-                            placeholder="Ej: Pedro Salazar"
-                            value={studentForm.fatherName}
-                            onChange={(e) => setStudentForm({ ...studentForm, fatherName: e.target.value })}
-                            className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm bg-white focus:outline-none focus:border-burgundy-700"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-600 mb-1">Celular</label>
-                          <input
-                            type="tel"
-                            placeholder="+51 987654321"
-                            value={studentForm.fatherPhone}
-                            onChange={(e) => setStudentForm({ ...studentForm, fatherPhone: e.target.value })}
-                            className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono bg-white focus:outline-none focus:border-burgundy-700"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 3. Apoderado Separado / Tutor Legal Opcional */}
-                    <div className="p-3.5 rounded-2xl border border-dashed border-slate-300 space-y-3">
-                      <label className="flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-slate-800 min-h-11">
-                        <input
-                          type="checkbox"
-                          checked={studentForm.hasSeparateGuardian}
-                          onChange={(e) => setStudentForm({ ...studentForm, hasSeparateGuardian: e.target.checked })}
-                          className="w-5 h-5 rounded text-burgundy-900 focus:ring-burgundy-500"
-                        />
-                        <span>Registrar otro apoderado legal</span>
-                      </label>
-
-                      {studentForm.hasSeparateGuardian && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1">Parentesco</label>
-                            <input
-                              type="text"
-                              placeholder="Ej: Tía"
-                              value={studentForm.parentRelationship}
-                              onChange={(e) => setStudentForm({ ...studentForm, parentRelationship: e.target.value })}
-                              className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm bg-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1">DNI</label>
-                            <input
-                              type="text"
-                              maxLength={8}
-                              placeholder="Ej: 42001122"
-                              value={studentForm.parentDni}
-                              onChange={(e) => setStudentForm({ ...studentForm, parentDni: e.target.value })}
-                              className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono bg-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1">Nombre completo</label>
-                            <input
-                              type="text"
-                              placeholder="Ej: Rosa Huaccoto"
-                              value={studentForm.parentName}
-                              onChange={(e) => setStudentForm({ ...studentForm, parentName: e.target.value })}
-                              className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm bg-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1">Celular</label>
-                            <input
-                              type="tel"
-                              placeholder="+51 977889900"
-                              value={studentForm.parentPhone}
-                              onChange={(e) => setStudentForm({ ...studentForm, parentPhone: e.target.value })}
-                              className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-mono bg-white"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
                   <button
                     type="submit"
                     disabled={loading}
@@ -1652,15 +1509,6 @@ export default function GestionAcademicaPage() {
                       <p><span className="text-slate-500">DNI:</span> <strong className="font-mono">{lastEnrolledStudent.dni}</strong></p>
                       <p><span className="text-slate-500">Grado:</span> {lastEnrolledStudent.gradeOrClass}</p>
                       <p><span className="text-slate-500">Nivel:</span> {lastEnrolledStudent.level}</p>
-                      {lastEnrolledStudent.motherDni && (
-                        <p><span className="text-slate-500">Madre:</span> {lastEnrolledStudent.motherDni} ({lastEnrolledStudent.motherName || 'Madre'})</p>
-                      )}
-                      {lastEnrolledStudent.fatherDni && (
-                        <p><span className="text-slate-500">Padre:</span> {lastEnrolledStudent.fatherDni} ({lastEnrolledStudent.fatherName || 'Padre'})</p>
-                      )}
-                      {lastEnrolledStudent.parentDni && (
-                        <p><span className="text-slate-500">Apoderado:</span> {lastEnrolledStudent.parentDni} ({lastEnrolledStudent.parentName || 'Apoderado'})</p>
-                      )}
                     </div>
                   </div>
                 ) : (

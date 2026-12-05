@@ -314,43 +314,6 @@ export default function RegistroPage() {
               </div>
             )}
 
-            {selectedRole === 'ALUMNO' && (
-              <div className="space-y-4 pt-3 border-t border-slate-200">
-                <h2 className="text-base font-bold text-slate-900">
-                  Apoderado (opcional)
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                      Nombre
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Nombre del apoderado"
-                      value={formData.parentName}
-                      onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                      DNI
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={8}
-                      placeholder="8 dígitos"
-                      value={formData.parentDni}
-                      onChange={(e) => setFormData({ ...formData, parentDni: e.target.value })}
-                      className={`${inputClass} font-mono font-bold`}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
             <button
               type="submit"
               disabled={loading}
