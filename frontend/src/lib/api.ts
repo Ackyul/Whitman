@@ -450,6 +450,21 @@ export async function createStaffApi(data: any): Promise<any> {
   return json;
 }
 
+export async function updateStaffHierarchyApi(
+  id: string,
+  hierarchy: string,
+  hierarchyTitle: string
+): Promise<any> {
+  const res = await fetchWithTimeout(`${getApiBase()}/api/academic/staff`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, hierarchy, hierarchyTitle }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al actualizar cargo');
+  return json;
+}
+
 export async function updateUserPasswordApi(identifier: string, newPassword: string): Promise<any> {
   const res = await fetchWithTimeout(`${getApiBase()}/api/auth/password`, {
     method: 'POST',

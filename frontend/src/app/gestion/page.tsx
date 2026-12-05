@@ -12,6 +12,7 @@ import {
   enrollStudentApi,
   bulkEnrollStudentsApi,
   createStaffApi,
+  updateStaffHierarchyApi,
   createAcademicClassApi,
   deleteAcademicClassApi,
   moveStudentClassApi,
@@ -118,7 +119,13 @@ export default function GestionAcademicaPage() {
         (googleAdmin?.email && googleAdmin.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL))
   );
 
-  const hasAccess = !manualLocked && (isMasterAdmin || dbEmailAllowed);
+  const isSecretaryRole = Boolean(
+    currentUser &&
+      (currentUser.hierarchy === 'SECRETARIO' ||
+        /secretar/i.test(currentUser.hierarchyTitle || ''))
+  );
+
+  const hasAccess = !manualLocked && (isMasterAdmin || dbEmailAllowed || isSecretaryRole);
 
   // Alumnos y padres nunca deben ver la pantalla de Gestión (redirigir a su inicio)
   useEffect(() => {
@@ -2201,19 +2208,21 @@ export default function GestionAcademicaPage() {
                       onChange={(e) => {
                         const h = e.target.value as HierarchyLevel;
                         let title = 'Profesor(a)';
-                        if (h === 'DIRECTOR') title = 'Director General';
-                        if (h === 'COORDINADOR') title = 'Coordinador Académico';
-                        if (h === 'SECRETARIO') title = 'Secretario(a)';
-                        if (h === 'JEFE_NORMAS') title = 'Jefe de Normas y Disciplina';
+                        if (h === 'DIRECTOR') title = 'Director(a)';
+                        if (h === 'COORDINADOR') title = 'Coordinador(a)';
+                        if (h === 'SECRETARIO') title = 'Secretaría';
+                        if (h === 'AUXILIAR') title = 'Auxiliar';
+                        if (h === 'JEFE_NORMAS') title = 'Jefe de Normas';
                         setStaffForm({ ...staffForm, hierarchy: h, hierarchyTitle: title });
                       }}
                       className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-base sm:text-sm font-medium bg-white focus:outline-none focus:border-burgundy-700"
                     >
                       <option value="PROFESOR">Profesor(a)</option>
-                      <option value="COORDINADOR">Coordinador Académico</option>
-                      <option value="SECRETARIO">Secretario(a)</option>
-                      <option value="JEFE_NORMAS">Jefe de Normas y Disciplina</option>
-                      <option value="DIRECTOR">Director(a) General</option>
+                      <option value="COORDINADOR">Coordinador(a)</option>
+                      <option value="SECRETARIO">Secretaría</option>
+                      <option value="AUXILIAR">Auxiliar</option>
+                      <option value="JEFE_NORMAS">Jefe de Normas</option>
+                      <option value="DIRECTOR">Director(a)</option>
                     </select>
                   </div>
 
@@ -2295,23 +2304,53 @@ export default function GestionAcademicaPage() {
                 <div className="space-y-2.5 md:hidden">
                   {users
                     .filter((u) => u.role === 'DOCENTE' || u.role === 'ADMIN')
-                    .map((prof) => (
-                      <div
-                        key={prof.id}
-                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-bold text-sm text-slate-900 truncate">{prof.name}</p>
-                          <span className="text-xs font-mono text-slate-500 shrink-0">{prof.dni}</span>
+                    .map((prof) => {
+                      const currentH = prof.hierarchy || (prof.role === 'ADMIN' ? 'DIRECTOR' : 'PROFESOR');
+                      return (
+                        <div
+                          key={prof.id}
+                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-bold text-sm text-slate-900 truncate">{prof.name}</p>
+                            <span className="text-xs font-mono text-slate-500 shrink-0">{prof.dni}</span>
+                          </div>
+                          <p className="text-xs text-slate-600">
+                            {prof.gradeOrClass || 'Todas las aulas'}
+                          </p>
+                          <select
+                            value={currentH}
+                            onChange={async (e) => {
+                              const nextH = e.target.value as HierarchyLevel;
+                              const titleMap: Record<string, string> = {
+                                PROFESOR: 'Profesor(a)',
+                                COORDINADOR: 'Coordinador(a)',
+                                SECRETARIO: 'Secretaría',
+                                AUXILIAR: 'Auxiliar',
+                                JEFE_NORMAS: 'Jefe de Normas',
+                                DIRECTOR: 'Director(a)',
+                              };
+                              try {
+                                const res = await updateStaffHierarchyApi(prof.id, nextH, titleMap[nextH] || 'Profesor(a)');
+                                notify('success', res.message || 'Cargo actualizado.');
+                                await refreshData();
+                              } catch (err: any) {
+                                notify('error', err.message || 'Error al cambiar cargo');
+                              }
+                            }}
+                            aria-label={`Cambiar cargo de ${prof.name}`}
+                            className="w-full text-base sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl px-3 py-2.5 min-h-11 text-burgundy-900"
+                          >
+                            <option value="PROFESOR">Profesor(a)</option>
+                            <option value="COORDINADOR">Coordinador(a)</option>
+                            <option value="SECRETARIO">Secretaría</option>
+                            <option value="AUXILIAR">Auxiliar</option>
+                            <option value="JEFE_NORMAS">Jefe de Normas</option>
+                            <option value="DIRECTOR">Director(a)</option>
+                          </select>
                         </div>
-                        <p className="text-xs font-semibold text-burgundy-900">
-                          {prof.hierarchyTitle || prof.hierarchy || 'Profesor(a)'}
-                        </p>
-                        <p className="text-xs text-slate-600">
-                          {prof.gradeOrClass || 'Todas las aulas'}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
 
                 {/* Vista tabla en desktop */}
@@ -2321,27 +2360,57 @@ export default function GestionAcademicaPage() {
                       <tr>
                         <th className="py-3 px-3.5">DNI</th>
                         <th className="py-3 px-3.5">Nombre</th>
-                        <th className="py-3 px-3.5">Cargo</th>
+                        <th className="py-3 px-3.5">Cargo / Rol</th>
                         <th className="py-3 px-3.5">Área / Aulas</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {users
                         .filter((u) => u.role === 'DOCENTE' || u.role === 'ADMIN')
-                        .map((prof) => (
-                          <tr key={prof.id} className="hover:bg-slate-50 transition">
-                            <td className="py-3 px-3.5 font-mono text-xs text-slate-600">{prof.dni}</td>
-                            <td className="py-3 px-3.5 font-bold text-slate-900">{prof.name}</td>
-                            <td className="py-3 px-3.5">
-                              <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-burgundy-50 text-burgundy-900">
-                                {prof.hierarchyTitle || prof.hierarchy || 'Profesor(a)'}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3.5 text-xs text-slate-600">
-                              {prof.gradeOrClass || 'Todas las aulas'}
-                            </td>
-                          </tr>
-                        ))}
+                        .map((prof) => {
+                          const currentH = prof.hierarchy || (prof.role === 'ADMIN' ? 'DIRECTOR' : 'PROFESOR');
+                          return (
+                            <tr key={prof.id} className="hover:bg-slate-50 transition">
+                              <td className="py-3 px-3.5 font-mono text-xs text-slate-600">{prof.dni}</td>
+                              <td className="py-3 px-3.5 font-bold text-slate-900">{prof.name}</td>
+                              <td className="py-2.5 px-3.5">
+                                <select
+                                  value={currentH}
+                                  onChange={async (e) => {
+                                    const nextH = e.target.value as HierarchyLevel;
+                                    const titleMap: Record<string, string> = {
+                                      PROFESOR: 'Profesor(a)',
+                                      COORDINADOR: 'Coordinador(a)',
+                                      SECRETARIO: 'Secretaría',
+                                      AUXILIAR: 'Auxiliar',
+                                      JEFE_NORMAS: 'Jefe de Normas',
+                                      DIRECTOR: 'Director(a)',
+                                    };
+                                    try {
+                                      const res = await updateStaffHierarchyApi(prof.id, nextH, titleMap[nextH] || 'Profesor(a)');
+                                      notify('success', res.message || 'Cargo actualizado.');
+                                      await refreshData();
+                                    } catch (err: any) {
+                                      notify('error', err.message || 'Error al cambiar cargo');
+                                    }
+                                  }}
+                                  aria-label={`Cambiar cargo de ${prof.name}`}
+                                  className="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-burgundy-900 focus:outline-none focus:border-burgundy-800"
+                                >
+                                  <option value="PROFESOR">Profesor(a)</option>
+                                  <option value="COORDINADOR">Coordinador(a)</option>
+                                  <option value="SECRETARIO">Secretaría</option>
+                                  <option value="AUXILIAR">Auxiliar</option>
+                                  <option value="JEFE_NORMAS">Jefe de Normas</option>
+                                  <option value="DIRECTOR">Director(a)</option>
+                                </select>
+                              </td>
+                              <td className="py-3 px-3.5 text-xs text-slate-600">
+                                {prof.gradeOrClass || 'Todas las aulas'}
+                              </td>
+                            </tr>
+                          );
+                        })}
                     </tbody>
                   </table>
                 </div>

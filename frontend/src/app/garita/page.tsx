@@ -77,8 +77,12 @@ export default function GaritaTotemRoute() {
 
   const isAuthorized =
     currentUser &&
-    currentUser.role === 'DOCENTE' &&
-    (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
+    (currentUser.role === 'ADMIN' ||
+      (currentUser.role === 'DOCENTE' &&
+        (currentUser.hierarchy === 'JEFE_NORMAS' ||
+          currentUser.hierarchy === 'AUXILIAR' ||
+          currentUser.hierarchy === 'DIRECTOR' ||
+          /auxiliar|normas|director/i.test(currentUser.hierarchyTitle || ''))));
 
   const inputRef = useRef<HTMLInputElement>(null);
 

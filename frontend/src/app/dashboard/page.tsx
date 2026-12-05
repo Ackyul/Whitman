@@ -447,28 +447,32 @@ export default function SecureDashboardPage() {
 
   const topGrades = [...grades].sort((a, b) => b.score - a.score).slice(0, 6);
 
-  // La garita solo es visible para el Jefe de Normas y Disciplina o Dirección General
+  // La garita solo es visible para Auxiliares, Jefe de Normas o Dirección
   const canAccessGarita =
-    currentUser.role === 'DOCENTE' &&
-    (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
+    currentUser.role === 'ADMIN' ||
+    (currentUser.role === 'DOCENTE' &&
+      (currentUser.hierarchy === 'JEFE_NORMAS' ||
+        currentUser.hierarchy === 'AUXILIAR' ||
+        currentUser.hierarchy === 'DIRECTOR' ||
+        /auxiliar|normas|director/i.test(currentUser.hierarchyTitle || '')));
 
-  // Asistencias en personal: solo Coordinador, Secretario, Jefe de Normas o Director/Admin (NO profesores)
+  // Asistencias en personal: solo Coordinador, Secretaría, Auxiliar, Jefe de Normas o Director/Admin (NO profesores)
   const canAccessAsistencia =
     currentUser.role === 'ADMIN' ||
     (currentUser.role === 'DOCENTE' &&
       (currentUser.hierarchy === 'DIRECTOR' ||
         currentUser.hierarchy === 'COORDINADOR' ||
         currentUser.hierarchy === 'SECRETARIO' ||
+        currentUser.hierarchy === 'AUXILIAR' ||
         currentUser.hierarchy === 'JEFE_NORMAS' ||
-        /secretar|coordinad|normas|director/i.test(currentUser.hierarchyTitle || '')));
+        /secretar|coordinad|auxiliar|normas|director/i.test(currentUser.hierarchyTitle || '')));
 
-  // La gestión académica está disponible para Coordinadores, Jefes de Normas y el Director
+  // Gestión: Director, Secretaría o correos autorizados
   const canAccessGestion =
     currentUser.role === 'ADMIN' ||
-    (currentUser.role === 'DOCENTE' &&
-      (currentUser.hierarchy === 'DIRECTOR' ||
-       currentUser.hierarchy === 'COORDINADOR' ||
-       currentUser.hierarchy === 'JEFE_NORMAS'));
+    currentUser.hierarchy === 'DIRECTOR' ||
+    currentUser.hierarchy === 'SECRETARIO' ||
+    /secretar/i.test(currentUser.hierarchyTitle || '');
 
   return (
     <div className="space-y-4 max-w-6xl mx-auto">

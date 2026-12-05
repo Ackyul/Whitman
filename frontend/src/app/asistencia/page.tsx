@@ -373,14 +373,15 @@ export default function AsistenciaRoute() {
     );
   }
 
-  // 3. VISTA PARA PERSONAL AUTORIZADO (COORDINADOR, SECRETARIO, JEFE DE NORMAS, DIRECCIÓN)
+  // 3. VISTA PARA PERSONAL AUTORIZADO (COORDINADOR, SECRETARÍA, AUXILIAR, JEFE DE NORMAS, DIRECCIÓN)
   const canAccessStaffAttendance =
     activeRole === 'ADMIN' ||
     currentUser.hierarchy === 'DIRECTOR' ||
     currentUser.hierarchy === 'COORDINADOR' ||
     currentUser.hierarchy === 'SECRETARIO' ||
+    currentUser.hierarchy === 'AUXILIAR' ||
     currentUser.hierarchy === 'JEFE_NORMAS' ||
-    /secretar|coordinad|normas|director/i.test(currentUser.hierarchyTitle || '');
+    /secretar|coordinad|auxiliar|normas|director/i.test(currentUser.hierarchyTitle || '');
 
   if (!canAccessStaffAttendance) {
     return (

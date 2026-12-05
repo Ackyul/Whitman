@@ -119,3 +119,47 @@ export async function POST(request: Request) {
   }
 }
 
+export async function PUT(request: Request) {
+  try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para cambiar cargos.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { id, hierarchy, hierarchyTitle } = body;
+    const cleanHierarchy = sanitizeString(hierarchy || 'PROFESOR', 40).toUpperCase();
+    const cleanTitle = sanitizeString(hierarchyTitle || 'Profesor(a)', 100);
+
+    if (!id) {
+      return NextResponse.json({ success: false, message: 'ID de usuario requerido.' }, { status: 400 });
+    }
+
+    const nextRole = cleanHierarchy === 'DIRECTOR' ? 'ADMIN' : 'DOCENTE';
+
+    if (sql) {
+      await (sql as any).query(
+        `UPDATE users
+         SET hierarchy = $1, hierarchy_title = $2, role = $3
+         WHERE id = $4;`,
+        [cleanHierarchy, cleanTitle, nextRole, id]
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Cargo actualizado a "${cleanTitle}".`,
+      data: { id, hierarchy: cleanHierarchy, hierarchyTitle: cleanTitle, role: nextRole },
+    });
+  } catch (err: any) {
+    console.error('Error al actualizar cargo:', err);
+    return NextResponse.json(
+      { success: false, message: err.message || 'Error al actualizar cargo' },
+      { status: 500 }
+    );
+  }
+}
+

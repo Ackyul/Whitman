@@ -73,10 +73,14 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
     : 'inicio';
 
   const isAuthorizedGarita =
-    currentUser.role === 'DOCENTE' &&
-    (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
+    currentUser.role === 'ADMIN' ||
+    (currentUser.role === 'DOCENTE' &&
+      (currentUser.hierarchy === 'JEFE_NORMAS' ||
+        currentUser.hierarchy === 'AUXILIAR' ||
+        currentUser.hierarchy === 'DIRECTOR' ||
+        /auxiliar|normas|director/i.test(currentUser.hierarchyTitle || '')));
 
-  // Asistencias: Alumnos y Padres ven su propia asistencia; en personal solo Coordinador, Secretario, Jefe de Normas o Director/Admin (NO profesores)
+  // Asistencias: Alumnos y Padres ven su propia asistencia; en personal solo Coordinador, Secretaría, Auxiliar, Jefe de Normas o Director/Admin (NO profesores)
   const canAccessAsistencia =
     currentUser.role === 'ALUMNO' ||
     currentUser.role === 'PADRE' ||
@@ -85,11 +89,14 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
       (currentUser.hierarchy === 'DIRECTOR' ||
         currentUser.hierarchy === 'COORDINADOR' ||
         currentUser.hierarchy === 'SECRETARIO' ||
+        currentUser.hierarchy === 'AUXILIAR' ||
         currentUser.hierarchy === 'JEFE_NORMAS' ||
-        /secretar|coordinad|normas|director/i.test(currentUser.hierarchyTitle || '')));
+        /secretar|coordinad|auxiliar|normas|director/i.test(currentUser.hierarchyTitle || '')));
 
   const canAccessGestion = Boolean(
     dbGestionAllowed ||
+      currentUser.hierarchy === 'SECRETARIO' ||
+      /secretar/i.test(currentUser.hierarchyTitle || '') ||
       (currentUser.email && AUTHORIZED_ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim())) ||
       (googleAdminEmail && AUTHORIZED_ADMIN_EMAILS.includes(googleAdminEmail))
   );
