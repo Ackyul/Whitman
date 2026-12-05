@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { sanitizeString } from '@/lib/security';
 
-export const MASTER_ADMIN_EMAIL = '949237217yoshua@gmail.com';
+const MASTER_ADMIN_EMAIL = '949237217yoshua@gmail.com';
 
 async function ensureAccessTable() {
   if (!sql) return;
