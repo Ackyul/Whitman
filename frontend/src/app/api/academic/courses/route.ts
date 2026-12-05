@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { sanitizeString } from '@/lib/security';
+import { sanitizeString, authenticateRequest } from '@/lib/security';
 
 export async function GET(request: Request) {
   try {
+    const auth = await authenticateRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado', data: [] },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const grade = searchParams.get('grade');
     const level = searchParams.get('level');
@@ -53,6 +61,14 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para crear cursos.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const clientIp = getClientIp(request);
     const rateCheck = checkRateLimit(`courses_${clientIp}`, 60, 60);
     if (!rateCheck.allowed) {
@@ -184,6 +200,14 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para eliminar cursos.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 

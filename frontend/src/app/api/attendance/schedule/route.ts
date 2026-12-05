@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { authenticateRequest } from '@/lib/security';
 
 const DEFAULT_SCHEDULE = {
   entryStart: '07:00',
@@ -72,6 +73,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para modificar horarios.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const clientIp = getClientIp(request);
     const rateCheck = checkRateLimit(`schedule_${clientIp}`, 20, 60);
     if (!rateCheck.allowed) {

@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { authenticateRequest } from '@/lib/security';
 
 export async function POST(request: Request) {
   try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para asignar aulas.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const body = await request.json();
     const { action, studentId, gradeOrClass, grade, level, redistributeAll = false } = body;
 

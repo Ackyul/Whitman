@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useWhitman } from '../../context/WhitmanContext';
 import { StudentAcademyDashboard } from '../../components/StudentAcademyDashboard';
+import { TeacherCoursesPanel } from '../../components/TeacherCoursesPanel';
 import {
   CheckCircle2,
   Clock,
@@ -36,6 +37,7 @@ export default function SecureDashboardPage() {
     grades,
     stats,
     logout,
+    refreshData,
   } = useWhitman();
 
   // Estados para ver el tema de asistencias solo si se desea
@@ -483,6 +485,13 @@ export default function SecureDashboardPage() {
           <span>Cerrar sesión</span>
         </button>
       </div>
+
+      {/* Mis Cursos (Actividades, materiales y notas rápidas) */}
+      <TeacherCoursesPanel
+        currentUser={currentUser}
+        students={students}
+        onRefresh={refreshData}
+      />
 
       {/* Accesos directos principales */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

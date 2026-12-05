@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { isValidDni, constantTimeCompare } from '@/lib/security';
+import { isValidDni, constantTimeCompare, authenticateRequest } from '@/lib/security';
 
 export async function POST(request: Request) {
   try {
@@ -17,9 +17,30 @@ export async function POST(request: Request) {
       );
     }
 
+    const auth = await authenticateRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'Debes iniciar sesión para cambiar la contraseña.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const { identifier, userId, newPassword, currentPassword } = await request.json();
     const target = String(identifier || userId || '').trim();
     const cleanPass = String(newPassword || '').trim();
+
+    if (
+      auth.user &&
+      auth.user.role !== 'ADMIN' &&
+      auth.user.role !== 'DOCENTE' &&
+      auth.user.dni !== target &&
+      auth.user.id !== target
+    ) {
+      return NextResponse.json(
+        { success: false, message: 'No tienes permiso para cambiar la contraseña de otro usuario.' },
+        { status: 403 }
+      );
+    }
 
     if (!target) {
       return NextResponse.json(

@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { authenticateRequest } from '@/lib/security';
 
 export async function GET(request: Request) {
+  const auth = await authenticateRequest(request);
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, message: auth.error || 'No autorizado', data: [] },
+      { status: auth.statusCode || 401 }
+    );
+  }
+
   if (sql) {
     try {
       const rows = await (sql as any).query(`

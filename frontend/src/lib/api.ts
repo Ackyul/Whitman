@@ -37,6 +37,13 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutM
           customHeaders['x-user-id'] = String(parsed.user?.id || parsed.user?.dni);
         }
       }
+      const savedGoogle = localStorage.getItem('whitman_google_admin_session');
+      if (savedGoogle) {
+        const gParsed = JSON.parse(savedGoogle);
+        if (gParsed?.email) {
+          customHeaders['x-google-admin-email'] = String(gParsed.email).toLowerCase().trim();
+        }
+      }
     } catch (e) {}
   }
 
@@ -672,6 +679,15 @@ export async function createSessionApi(payload: {
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.message || 'Error al registrar sesión');
+  return json;
+}
+
+export async function deleteSessionApi(id: string): Promise<any> {
+  const res = await fetchWithTimeout(`${getApiBase()}/api/academic/sessions?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Error al eliminar actividad');
   return json;
 }
 

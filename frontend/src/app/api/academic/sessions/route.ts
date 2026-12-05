@@ -1,9 +1,17 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
-import { sanitizeString } from '@/lib/security';
+import { sanitizeString, authenticateRequest } from '@/lib/security';
 
 export async function GET(request: Request) {
   try {
+    const auth = await authenticateRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado', data: [] },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const courseId = searchParams.get('courseId');
     const courseName = searchParams.get('courseName');
@@ -65,6 +73,14 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'Solo docentes pueden crear actividades.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     if (!sql) {
       return NextResponse.json({ success: false, message: 'Base de datos no disponible' }, { status: 500 });
     }
@@ -136,6 +152,33 @@ export async function POST(request: Request) {
     });
   } catch (err: any) {
     console.error('Error al registrar sesión:', err);
+    return NextResponse.json({ success: false, message: err.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'Solo docentes pueden eliminar actividades.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+    if (!id) {
+      return NextResponse.json({ success: false, message: 'ID de actividad requerido.' }, { status: 400 });
+    }
+
+    if (sql) {
+      await (sql as any).query(`DELETE FROM course_sessions WHERE id = $1;`, [id]);
+    }
+
+    return NextResponse.json({ success: true, message: 'Actividad eliminada.' });
+  } catch (err: any) {
+    console.error('Error al eliminar sesión:', err);
     return NextResponse.json({ success: false, message: err.message }, { status: 500 });
   }
 }

@@ -4,6 +4,14 @@ import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { sanitizeString, authenticateRequest, recordAuditLog } from '@/lib/security';
 
 export async function GET(request: Request) {
+  const auth = await authenticateRequest(request);
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, message: auth.error || 'No autorizado', data: [] },
+      { status: auth.statusCode || 401 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const userId = searchParams.get('userId');
   const dni = searchParams.get('dni');

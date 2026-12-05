@@ -268,7 +268,7 @@ export const StudentAcademyDashboard: React.FC<Props> = ({
                   }`}
                 >
                   <Layers className="w-4 h-4 shrink-0" />
-                  <span>Sesiones ({courseSessions.length})</span>
+                  <span>Actividades ({courseSessions.length})</span>
                 </button>
 
                 <button

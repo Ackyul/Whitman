@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { isValidDni, sanitizeString } from '@/lib/security';
+import { isValidDni, sanitizeString, authenticateRequest } from '@/lib/security';
 
 export async function POST(request: Request) {
   try {
@@ -11,6 +11,14 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, message: 'Demasiadas solicitudes. Espera un momento.' },
         { status: 429 }
+      );
+    }
+
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para matricular alumnos.' },
+        { status: auth.statusCode || 401 }
       );
     }
 

@@ -126,7 +126,12 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch (e) {
       console.warn('Error leyendo sesión de localStorage:', e);
     }
-    refreshData();
+    // Cargar datos solo si existe sesión guardada o acceso admin de Google
+    try {
+      if (localStorage.getItem('whitman_user_session') || localStorage.getItem('whitman_google_admin_session')) {
+        refreshData();
+      }
+    } catch {}
   }, []);
 
   // Listener para actualizar último timestamp de actividad en la app
@@ -175,6 +180,9 @@ export const WhitmanProvider: React.FC<{ children: React.ReactNode }> = ({ child
           lastActivity: now,
         })
       );
+
+      // Refrescar datos protegidos ya con el token guardado en localStorage
+      refreshData().catch(() => {});
 
       return { success: true, message: res.message };
     } catch (err: any) {

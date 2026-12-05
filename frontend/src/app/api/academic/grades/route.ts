@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { authenticateRequest } from '@/lib/security';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await authenticateRequest(request);
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, message: auth.error || 'No autorizado', data: [] },
+      { status: auth.statusCode || 401 }
+    );
+  }
+
   if (sql) {
     try {
       await (sql as any).query(`
@@ -28,6 +37,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para crear grados.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const { name, level = 'PRIMARIA' } = await request.json();
     const cleanName = String(name || '').trim();
     if (!cleanName) {
@@ -65,6 +82,14 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const auth = await authenticateRequest(request, ['DOCENTE', 'ADMIN']);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.error || 'No autorizado para eliminar grados.' },
+        { status: auth.statusCode || 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     const name = searchParams.get('name');
