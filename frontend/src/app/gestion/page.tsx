@@ -77,6 +77,13 @@ export default function GestionAcademicaPage() {
   const [bulkCardStudents, setBulkCardStudents] = useState<User[] | null>(null);
   const [bulkCardTitle, setBulkCardTitle] = useState<string>('');
 
+  // Modal ver alumnos de un aula + cambio masivo de aula
+  const [viewClassModal, setViewClassModal] = useState<AcademicClass | null>(null);
+  const [viewClassSearch, setViewClassSearch] = useState('');
+  const [bulkMoveStudentIds, setBulkMoveStudentIds] = useState<string[]>([]);
+  const [bulkMoveTargetClass, setBulkMoveTargetClass] = useState('');
+  const [bulkMoving, setBulkMoving] = useState(false);
+
   // --- SEGURIDAD: ACCESO POR CORREO AUTORIZADO (MAESTRO + CORREOS PERMITIDOS EN BD) ---
   const AUTHORIZED_ADMIN_EMAIL = '949237217yoshua@gmail.com';
 
@@ -2151,60 +2158,27 @@ export default function GestionAcademicaPage() {
                           </div>
                         </div>
 
-                        {/* Lista de Alumnos en esta Aula */}
-                        <div className="space-y-2 max-h-[420px] overflow-y-auto">
-                          {studentsInThisClass.length === 0 ? (
-                            <div className="p-5 text-center text-slate-500 text-sm bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                              Aula vacía.
-                            </div>
-                          ) : (
-                            studentsInThisClass.map((stu) => (
-                              <div
-                                key={stu.id}
-                                className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <p className="font-bold text-sm text-slate-900 truncate">{stu.name}</p>
-                                    <p className="text-xs font-mono text-slate-500">DNI {stu.dni}</p>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedStudentForCard(stu)}
-                                    title="Ver carnet"
-                                    className="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:border-burgundy-300 flex items-center justify-center text-burgundy-900 shrink-0"
-                                  >
-                                    <IdCard className="w-4 h-4" />
-                                  </button>
-                                </div>
-
-                                <select
-                                  defaultValue=""
-                                  onChange={(e) => {
-                                    if (e.target.value) {
-                                      handleMoveStudent(stu.id, stu.name, e.target.value);
-                                    }
-                                  }}
-                                  className="w-full text-base sm:text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-burgundy-700"
-                                >
-                                  <option value="" disabled>
-                                    Mover a otra aula...
-                                  </option>
-                                  <option value={`${selectedGrade} - Sin Asignar`}>
-                                    Quitar de aula
-                                  </option>
-                                  {classesForSelectedGrade
-                                    .filter((c) => c.name !== cls.name)
-                                    .map((other) => (
-                                      <option key={other.id || other.code} value={other.name}>
-                                        {other.name}
-                                      </option>
-                                    ))}
-                                </select>
-                              </div>
-                            ))
-                          )}
-                        </div>
+                        {/* Botón compacto para abrir todos los alumnos del aula y hacer cambios masivos */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setViewClassModal(cls);
+                            setViewClassSearch('');
+                            setBulkMoveStudentIds([]);
+                            setBulkMoveTargetClass('');
+                          }}
+                          className="w-full min-h-11 px-4 py-3 bg-burgundy-900 hover:bg-burgundy-800 text-white rounded-xl text-sm font-bold transition flex items-center justify-between gap-2"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Users className="w-4 h-4" />
+                            <span>
+                              {studentsInThisClass.length === 0
+                                ? 'Aula vacía (0 alumnos)'
+                                : `Ver alumnos (${studentsInThisClass.length})`}
+                            </span>
+                          </span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
                       </div>
                     );
                   })}
@@ -3047,6 +3021,225 @@ export default function GestionAcademicaPage() {
           </div>
         </div>
       )}
+
+      {/* Modal Ver Alumnos del Aula + Cambio Masivo de Aula */}
+      {viewClassModal && (() => {
+        const clsStudents = users.filter(
+          (s) => s.role === 'ALUMNO' && s.gradeOrClass === viewClassModal.name
+        );
+        const filteredClsStudents = clsStudents.filter((s) => {
+          const q = viewClassSearch.trim().toLowerCase();
+          if (!q) return true;
+          return s.name.toLowerCase().includes(q) || s.dni.includes(q);
+        });
+        const otherClassesInGrade = classes.filter(
+          (c) => c.grade === viewClassModal.grade && c.name !== viewClassModal.name
+        );
+        const allFilteredSelected =
+          filteredClsStudents.length > 0 &&
+          filteredClsStudents.every((s) => bulkMoveStudentIds.includes(s.id));
+
+        const handleBulkMove = async () => {
+          if (!bulkMoveTargetClass || bulkMoveStudentIds.length === 0) return;
+          setBulkMoving(true);
+          try {
+            await Promise.all(
+              bulkMoveStudentIds.map((id) => moveStudentClassApi(id, bulkMoveTargetClass))
+            );
+            notify(
+              'success',
+              `${bulkMoveStudentIds.length} alumno(s) movido(s) a "${bulkMoveTargetClass}".`
+            );
+            setBulkMoveStudentIds([]);
+            setBulkMoveTargetClass('');
+            await refreshData();
+          } catch (err: any) {
+            notify('error', err.message || 'Error al mover alumnos');
+          } finally {
+            setBulkMoving(false);
+          }
+        };
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+            <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+              {/* Header */}
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="text-base font-black text-slate-900 truncate">
+                    {viewClassModal.name}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {clsStudents.length} / {viewClassModal.capacity} alumnos • Turno {viewClassModal.shift}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewClassModal(null)}
+                  aria-label="Cerrar"
+                  className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Buscador + Seleccionar todos */}
+              <div className="px-4 sm:px-5 py-3 border-b border-slate-100 space-y-2.5 bg-slate-50/70 shrink-0">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Buscar alumno por nombre o DNI..."
+                    value={viewClassSearch}
+                    onChange={(e) => setViewClassSearch(e.target.value)}
+                    className="w-full pl-10 pr-3.5 py-2.5 min-h-11 text-base sm:text-sm rounded-xl border border-slate-200 bg-white"
+                  />
+                </div>
+
+                {filteredClsStudents.length > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={allFilteredSelected}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setBulkMoveStudentIds(
+                              Array.from(new Set([...bulkMoveStudentIds, ...filteredClsStudents.map((s) => s.id)]))
+                            );
+                          } else {
+                            const filteredSet = new Set(filteredClsStudents.map((s) => s.id));
+                            setBulkMoveStudentIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+                          }
+                        }}
+                        className="w-4 h-4 rounded accent-burgundy-900"
+                      />
+                      <span>Seleccionar todos ({filteredClsStudents.length})</span>
+                    </label>
+
+                    {bulkMoveStudentIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setBulkMoveStudentIds([])}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        Limpiar ({bulkMoveStudentIds.length})
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Barra de cambio masivo cuando hay seleccionados */}
+                {bulkMoveStudentIds.length > 0 && (
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-burgundy-50 border border-burgundy-200 rounded-xl p-2.5">
+                    <select
+                      value={bulkMoveTargetClass}
+                      onChange={(e) => setBulkMoveTargetClass(e.target.value)}
+                      className="flex-1 text-base sm:text-sm font-semibold bg-white border border-burgundy-200 rounded-xl px-3 py-2.5 min-h-11 text-slate-900"
+                    >
+                      <option value="">Mover {bulkMoveStudentIds.length} seleccionado(s) a...</option>
+                      <option value={`${viewClassModal.grade} - Sin Asignar`}>
+                        Quitar de aula (Sin asignar)
+                      </option>
+                      {otherClassesInGrade.map((other) => (
+                        <option key={other.id || other.code} value={other.name}>
+                          {other.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!bulkMoveTargetClass || bulkMoving}
+                      onClick={handleBulkMove}
+                      className="bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-4 py-2.5 min-h-11 rounded-xl text-sm transition flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                    >
+                      <ArrowRightLeft className="w-4 h-4" />
+                      <span>{bulkMoving ? 'Moviendo...' : `Mover (${bulkMoveStudentIds.length})`}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Lista desplazable de alumnos */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2">
+                {filteredClsStudents.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-slate-400">
+                    {clsStudents.length === 0
+                      ? 'Esta aula aún no tiene alumnos.'
+                      : 'No se encontraron alumnos con esa búsqueda.'}
+                  </div>
+                ) : (
+                  filteredClsStudents.map((stu) => {
+                    const isChecked = bulkMoveStudentIds.includes(stu.id);
+                    return (
+                      <div
+                        key={stu.id}
+                        className={`p-3 rounded-xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                          isChecked
+                            ? 'bg-burgundy-50/70 border-burgundy-300'
+                            : 'bg-slate-50 border-slate-200'
+                        }`}
+                      >
+                        <label className="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setBulkMoveStudentIds((prev) => [...prev, stu.id]);
+                              } else {
+                                setBulkMoveStudentIds((prev) => prev.filter((id) => id !== stu.id));
+                              }
+                            }}
+                            className="w-5 h-5 rounded accent-burgundy-900 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-bold text-sm text-slate-900 truncate">{stu.name}</p>
+                            <p className="text-xs font-mono text-slate-500">DNI {stu.dni}</p>
+                          </div>
+                        </label>
+
+                        <div className="flex items-center gap-2 pl-8 sm:pl-0">
+                          <select
+                            defaultValue=""
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                handleMoveStudent(stu.id, stu.name, e.target.value);
+                              }
+                            }}
+                            className="flex-1 sm:w-44 text-sm sm:text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 min-h-10 text-slate-700"
+                          >
+                            <option value="" disabled>
+                              Cambiar aula...
+                            </option>
+                            <option value={`${viewClassModal.grade} - Sin Asignar`}>
+                              Quitar de aula
+                            </option>
+                            {otherClassesInGrade.map((other) => (
+                              <option key={other.id || other.code} value={other.name}>
+                                {other.name}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedStudentForCard(stu)}
+                            title="Ver carnet"
+                            className="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:border-burgundy-300 flex items-center justify-center text-burgundy-900 shrink-0"
+                          >
+                            <IdCard className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Modal Carnet Individual */}
       {selectedStudentForCard && (
