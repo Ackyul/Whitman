@@ -20,7 +20,7 @@ export default function HomePage() {
           href={currentUser ? '/dashboard' : '/login'}
           className="w-full min-h-12 inline-flex items-center justify-center gap-2.5 bg-lionGold-500 hover:bg-lionGold-400 text-burgundy-950 font-black px-6 py-4 rounded-xl text-base shadow-gold-glow transition active:scale-[0.99]"
         >
-          <span>{currentUser ? 'Ir a mi aula virtual' : 'Ingresar al aula virtual'}</span>
+          <span>{currentUser ? 'Ir a Aula Willman' : 'Ingresar a Aula Willman'}</span>
           <ArrowRight className="w-5 h-5" />
         </Link>
       </div>

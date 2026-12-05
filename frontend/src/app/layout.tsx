@@ -6,17 +6,17 @@ import { ClientLayout } from '../components/ClientLayout';
 export const metadata: Metadata = {
   metadataBase: new URL('https://willmanacademiaycolegios.vercel.app'),
   title: {
-    default: 'WILLMAN | Academia y Colegio — Aula Virtual',
-    template: '%s | WILLMAN Academia y Colegio',
+    default: 'Aula Willman | WILLMAN Academia y Colegio',
+    template: '%s | Aula Willman',
   },
   description:
-    'Aula Virtual oficial de WILLMAN Academia y Colegio. Consulta tus cursos, notas, exámenes ranking y control de asistencia en tiempo real.',
+    'Aula Willman oficial de WILLMAN Academia y Colegio. Consulta tus cursos, notas, exámenes ranking y control de asistencia en tiempo real.',
   keywords: [
+    'Aula Willman',
     'WILLMAN',
     'Willman Academia y Colegio',
     'Academia Willman',
     'Colegio Willman',
-    'Aula Virtual Willman',
     'Academia Preuniversitaria Willman',
   ],
   alternates: {
@@ -34,15 +34,15 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_PE',
     url: 'https://willmanacademiaycolegios.vercel.app',
-    siteName: 'WILLMAN Academia y Colegio',
-    title: 'WILLMAN | Academia y Colegio — Aula Virtual',
+    siteName: 'Aula Willman',
+    title: 'Aula Willman | WILLMAN Academia y Colegio',
     description:
       'Plataforma oficial de WILLMAN Academia y Colegio: cursos, calificaciones y control de asistencia.',
   },
   twitter: {
     card: 'summary',
-    title: 'WILLMAN | Academia y Colegio',
-    description: 'Aula Virtual oficial de WILLMAN Academia y Colegio.',
+    title: 'Aula Willman | WILLMAN Academia y Colegio',
+    description: 'Aula Willman oficial de WILLMAN Academia y Colegio.',
   },
   verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }

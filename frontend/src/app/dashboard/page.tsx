@@ -71,7 +71,7 @@ export default function SecureDashboardPage() {
               Inicia sesión
             </h1>
             <p className="text-sm text-slate-500">
-              Ingresa con tu DNI para ver tu aula virtual.
+              Ingresa con tu DNI para entrar a Aula Willman.
             </p>
           </div>
 
