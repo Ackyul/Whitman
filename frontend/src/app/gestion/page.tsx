@@ -655,9 +655,11 @@ export default function GestionAcademicaPage() {
   };
 
   useEffect(() => {
+    if (!hasAccess) return;
     loadGrades();
     loadAcademicClasses();
-  }, []);
+    refreshData();
+  }, [hasAccess, googleAdmin?.email, currentUser?.id]);
 
   // --- CREAR GRADO EN NEON DB ---
   const handleCreateGrade = async (e: React.FormEvent) => {
@@ -2353,6 +2355,7 @@ export default function GestionAcademicaPage() {
                         let title = 'Profesor(a)';
                         if (h === 'DIRECTOR') title = 'Director General';
                         if (h === 'COORDINADOR') title = 'Coordinador Académico';
+                        if (h === 'SECRETARIO') title = 'Secretario(a)';
                         if (h === 'JEFE_NORMAS') title = 'Jefe de Normas y Disciplina';
                         setStaffForm({ ...staffForm, hierarchy: h, hierarchyTitle: title });
                       }}
@@ -2360,6 +2363,7 @@ export default function GestionAcademicaPage() {
                     >
                       <option value="PROFESOR">Profesor(a)</option>
                       <option value="COORDINADOR">Coordinador Académico</option>
+                      <option value="SECRETARIO">Secretario(a)</option>
                       <option value="JEFE_NORMAS">Jefe de Normas y Disciplina</option>
                       <option value="DIRECTOR">Director(a) General</option>
                     </select>

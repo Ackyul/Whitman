@@ -1,7 +1,7 @@
 export type UserRole = 'DOCENTE' | 'ALUMNO' | 'PADRE' | 'ADMIN';
 export type EducationLevel = 'COLEGIO' | 'ACADEMIA' | 'PRIMARIA' | 'SECUNDARIA';
 
-export type HierarchyLevel = 'DIRECTOR' | 'COORDINADOR' | 'JEFE_NORMAS' | 'PROFESOR';
+export type HierarchyLevel = 'DIRECTOR' | 'COORDINADOR' | 'SECRETARIO' | 'JEFE_NORMAS' | 'PROFESOR';
 
 export interface User {
   id: string;

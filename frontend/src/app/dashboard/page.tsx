@@ -452,6 +452,16 @@ export default function SecureDashboardPage() {
     currentUser.role === 'DOCENTE' &&
     (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
 
+  // Asistencias en personal: solo Coordinador, Secretario, Jefe de Normas o Director/Admin (NO profesores)
+  const canAccessAsistencia =
+    currentUser.role === 'ADMIN' ||
+    (currentUser.role === 'DOCENTE' &&
+      (currentUser.hierarchy === 'DIRECTOR' ||
+        currentUser.hierarchy === 'COORDINADOR' ||
+        currentUser.hierarchy === 'SECRETARIO' ||
+        currentUser.hierarchy === 'JEFE_NORMAS' ||
+        /secretar|coordinad|normas|director/i.test(currentUser.hierarchyTitle || '')));
+
   // La gestión académica está disponible para Coordinadores, Jefes de Normas y el Director
   const canAccessGestion =
     currentUser.role === 'ADMIN' ||
@@ -513,25 +523,27 @@ export default function SecureDashboardPage() {
           <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0" />
         </Link>
 
-        <Link
-          href="/asistencia"
-          className="bg-white rounded-2xl border border-slate-200 hover:border-burgundy-300 p-4 sm:p-5 flex items-center justify-between gap-3 transition group min-h-[88px]"
-        >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
-              <CalendarCheck className="w-6 h-6" />
+        {canAccessAsistencia && (
+          <Link
+            href="/asistencia"
+            className="bg-white rounded-2xl border border-slate-200 hover:border-burgundy-300 p-4 sm:p-5 flex items-center justify-between gap-3 transition group min-h-[88px]"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+                <CalendarCheck className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-slate-900 group-hover:text-burgundy-900 transition">
+                  Asistencias
+                </h2>
+                <p className="text-xs text-slate-500 truncate">
+                  {todayRecords.length} {todayRecords.length === 1 ? 'registro hoy' : 'registros hoy'}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 group-hover:text-burgundy-900 transition">
-                Asistencias
-              </h2>
-              <p className="text-xs text-slate-500 truncate">
-                {todayRecords.length} {todayRecords.length === 1 ? 'registro hoy' : 'registros hoy'}
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0" />
-        </Link>
+            <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-burgundy-900 shrink-0" />
+          </Link>
+        )}
 
         {canAccessGestion && (
           <Link
@@ -574,7 +586,8 @@ export default function SecureDashboardPage() {
         )}
       </div>
 
-      {/* Módulo desplegable de asistencias rápidas */}
+      {/* Módulo desplegable de asistencias rápidas (solo Coordinador, Secretario, Jefe de Normas o Dirección) */}
+      {canAccessAsistencia && (
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <button
           type="button"
@@ -1232,6 +1245,7 @@ export default function SecureDashboardPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Mejores puntajes */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">

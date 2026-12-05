@@ -373,7 +373,38 @@ export default function AsistenciaRoute() {
     );
   }
 
-  // 3. VISTA PARA DOCENTES Y DIRECCIÓN
+  // 3. VISTA PARA PERSONAL AUTORIZADO (COORDINADOR, SECRETARIO, JEFE DE NORMAS, DIRECCIÓN)
+  const canAccessStaffAttendance =
+    activeRole === 'ADMIN' ||
+    currentUser.hierarchy === 'DIRECTOR' ||
+    currentUser.hierarchy === 'COORDINADOR' ||
+    currentUser.hierarchy === 'SECRETARIO' ||
+    currentUser.hierarchy === 'JEFE_NORMAS' ||
+    /secretar|coordinad|normas|director/i.test(currentUser.hierarchyTitle || '');
+
+  if (!canAccessStaffAttendance) {
+    return (
+      <div className="max-w-md mx-auto py-12 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-burgundy-100 text-burgundy-900 flex items-center justify-center mx-auto">
+          <Lock className="w-8 h-8" />
+        </div>
+        <div className="space-y-1">
+          <h1 className="text-xl font-black text-slate-900">Acceso restringido</h1>
+          <p className="text-sm text-slate-500">
+            El módulo de asistencias solo está habilitado para Coordinación, Secretaría y Normas.
+          </p>
+        </div>
+        <Link
+          href="/dashboard"
+          className="inline-flex min-h-11 items-center gap-2 bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-5 py-3 rounded-xl text-sm transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Volver al inicio</span>
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">

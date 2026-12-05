@@ -76,6 +76,18 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
     currentUser.role === 'DOCENTE' &&
     (currentUser.hierarchy === 'JEFE_NORMAS' || currentUser.hierarchy === 'DIRECTOR');
 
+  // Asistencias: Alumnos y Padres ven su propia asistencia; en personal solo Coordinador, Secretario, Jefe de Normas o Director/Admin (NO profesores)
+  const canAccessAsistencia =
+    currentUser.role === 'ALUMNO' ||
+    currentUser.role === 'PADRE' ||
+    currentUser.role === 'ADMIN' ||
+    (currentUser.role === 'DOCENTE' &&
+      (currentUser.hierarchy === 'DIRECTOR' ||
+        currentUser.hierarchy === 'COORDINADOR' ||
+        currentUser.hierarchy === 'SECRETARIO' ||
+        currentUser.hierarchy === 'JEFE_NORMAS' ||
+        /secretar|coordinad|normas|director/i.test(currentUser.hierarchyTitle || '')));
+
   const canAccessGestion = Boolean(
     dbGestionAllowed ||
       (currentUser.email && AUTHORIZED_ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim())) ||
@@ -122,7 +134,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
                 </Link>
               )}
 
-              {onTabChange ? (
+              {canAccessAsistencia && (onTabChange ? (
                 <button
                   type="button"
                   onClick={() => onTabChange('asistencias')}
@@ -136,7 +148,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
                   <CalendarCheck className="w-4 h-4" />
                   <span>Asistencias</span>
                 </Link>
-              )}
+              ))}
 
               <Link href="/notas" className={desktopItemClass(currentTab === 'notas')}>
                 <Award className="w-4 h-4" />
@@ -194,7 +206,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
           </Link>
         )}
 
-        {onTabChange ? (
+        {canAccessAsistencia && (onTabChange ? (
           <button
             type="button"
             onClick={() => onTabChange('asistencias')}
@@ -218,7 +230,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
               Asistencias
             </span>
           </Link>
-        )}
+        ))}
 
         <Link href="/notas" className={mobileItemClass(currentTab === 'notas')}>
           {currentTab === 'notas' && (
