@@ -101,6 +101,7 @@ export default function GestionAcademicaPage() {
   );
   const [googleBtnRendered, setGoogleBtnRendered] = useState(false);
   const [dbEmailAllowed, setDbEmailAllowed] = useState(false);
+  const [manualLocked, setManualLocked] = useState(false);
 
   // Gestión de correos autorizados (solo visible para el administrador principal)
   const [showAccessModal, setShowAccessModal] = useState(false);
@@ -110,11 +111,12 @@ export default function GestionAcademicaPage() {
   const [savingAccess, setSavingAccess] = useState(false);
 
   const isMasterAdmin = Boolean(
-    (currentUser?.email && currentUser.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL) ||
-    (googleAdmin?.email && googleAdmin.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL)
+    !manualLocked &&
+      ((currentUser?.email && currentUser.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL) ||
+        (googleAdmin?.email && googleAdmin.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL))
   );
 
-  const hasAccess = isMasterAdmin || dbEmailAllowed;
+  const hasAccess = !manualLocked && (isMasterAdmin || dbEmailAllowed);
 
   const loadAllowedEmails = async () => {
     const list = await fetchGestionAccessListApi();
@@ -294,6 +296,7 @@ export default function GestionAcademicaPage() {
                 };
                 setGoogleAdmin(profile);
                 setDbEmailAllowed(true);
+                setManualLocked(false);
                 localStorage.setItem('whitman_google_admin_session', JSON.stringify(profile));
                 notify('success', `¡Bienvenido! Acceso verificado.`);
               } catch (err: any) {
@@ -346,6 +349,7 @@ export default function GestionAcademicaPage() {
 
       setGoogleAdmin(profile);
       setDbEmailAllowed(true);
+      setManualLocked(false);
       localStorage.setItem('whitman_google_admin_session', JSON.stringify(profile));
       notify('success', `¡Bienvenido! Acceso verificado.`);
     } catch (err) {
@@ -356,6 +360,9 @@ export default function GestionAcademicaPage() {
 
   const handleLogoutGoogle = () => {
     setGoogleAdmin(null);
+    setDbEmailAllowed(false);
+    setGoogleBtnRendered(false);
+    setManualLocked(true);
     localStorage.removeItem('whitman_google_admin_session');
     notify('success', 'Sesión de seguridad de Google cerrada.');
   };
