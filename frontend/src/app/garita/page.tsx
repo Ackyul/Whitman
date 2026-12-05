@@ -74,6 +74,7 @@ export default function GaritaTotemRoute() {
   const [savingSchedule, setSavingSchedule] = useState(false);
 
   const clearTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isProcessingRef = useRef(false);
 
   const isAuthorized =
     currentUser &&
@@ -143,11 +144,6 @@ export default function GaritaTotemRoute() {
       }
 
       if (isInputFocused) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          const targetDni = dniScanRef.current.trim();
-          if (targetDni) processScan(targetDni);
-        }
         return;
       }
 
@@ -207,8 +203,9 @@ export default function GaritaTotemRoute() {
 
   const processScan = async (rawDni: string, forcedMode?: 'INGRESO' | 'SALIDA') => {
     const cleanDni = rawDni.trim();
-    if (!cleanDni) return;
+    if (!cleanDni || isProcessingRef.current) return;
 
+    isProcessingRef.current = true;
     const currentMode = forcedMode || scanMode;
 
     setLoading(true);
@@ -259,6 +256,7 @@ export default function GaritaTotemRoute() {
       setErrorMessage(err.message || 'DNI o carnet no reconocido');
       clearTimerRef.current = setTimeout(() => setErrorMessage(null), 4000);
     } finally {
+      isProcessingRef.current = false;
       setLoading(false);
       setTimeout(() => {
         inputRef.current?.focus();
@@ -455,7 +453,12 @@ export default function GaritaTotemRoute() {
               }
               value={dniScan}
               onChange={(e) => setDniScan(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && processScan(dniScan)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  processScan(dniScan);
+                }
+              }}
               className={`flex-1 px-4 py-5 sm:py-6 text-2xl sm:text-3xl font-mono font-black text-slate-900 border-2 rounded-2xl focus:outline-none ${
                 scanMode === 'INGRESO'
                   ? 'border-emerald-500 focus:ring-2 focus:ring-emerald-200'

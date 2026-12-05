@@ -78,12 +78,13 @@ export async function POST(request: Request) {
       // Ignorar si la columna ya existe
     }
 
-    // 1. Buscar estudiante o usuario por DNI o Código en Neon DB
+    // 1. Buscar estudiante o usuario por DNI o Código en Neon DB (priorizando rol ALUMNO)
     const userRows = await (sql as any).query(
       `SELECT id, name, dni, email, role, level, grade_or_class as "gradeOrClass", 
               avatar, student_code as "studentCode"
        FROM users 
        WHERE dni = $1 OR student_code = $1
+       ORDER BY CASE WHEN role = 'ALUMNO' THEN 0 ELSE 1 END
        LIMIT 1;`,
       [cleanDni]
     );
