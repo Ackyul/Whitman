@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useWhitman } from '../../context/WhitmanContext';
@@ -16,7 +16,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useWhitman();
+  const { login, currentUser } = useWhitman();
   const [selectedRole, setSelectedRole] = useState<UserRole>('ALUMNO');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -24,6 +24,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Si ya hay sesión activa (ej. al presionar Atrás en el navegador), ir directo al panel
+  useEffect(() => {
+    if (currentUser && !loading && !successMsg) {
+      router.replace('/dashboard');
+    }
+  }, [currentUser, loading, successMsg, router]);
 
   const handleLogin = async (idToUse?: string) => {
     const finalId = (idToUse || identifier).trim();
@@ -50,13 +57,17 @@ export default function LoginPage() {
     if (res.success) {
       setSuccessMsg(res.message);
       setTimeout(() => {
-        router.push('/dashboard');
-      }, 700);
+        router.replace('/dashboard');
+      }, 600);
     } else {
       setErrorMsg(res.message);
       setLoading(false);
     }
   };
+
+  if (currentUser && !loading && !successMsg) {
+    return null;
+  }
 
   const handleRoleChange = (role: UserRole) => {
     setSelectedRole(role);
