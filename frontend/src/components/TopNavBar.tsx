@@ -93,13 +93,19 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({ activeTab, onTabChange }) 
         currentUser.hierarchy === 'JEFE_NORMAS' ||
         /secretar|coordinad|auxiliar|normas|director/i.test(currentUser.hierarchyTitle || '')));
 
-  const canAccessGestion = Boolean(
-    dbGestionAllowed ||
-      currentUser.hierarchy === 'SECRETARIO' ||
-      /secretar/i.test(currentUser.hierarchyTitle || '') ||
-      (currentUser.email && AUTHORIZED_ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim())) ||
-      (googleAdminEmail && AUTHORIZED_ADMIN_EMAILS.includes(googleAdminEmail))
-  );
+  const isStaffUser = currentUser.role === 'DOCENTE' || currentUser.role === 'ADMIN';
+
+  const canAccessGestion =
+    isStaffUser &&
+    Boolean(
+      currentUser.role === 'ADMIN' ||
+        currentUser.hierarchy === 'DIRECTOR' ||
+        currentUser.hierarchy === 'SECRETARIO' ||
+        /director|secretar/i.test(currentUser.hierarchyTitle || '') ||
+        dbGestionAllowed ||
+        (currentUser.email && AUTHORIZED_ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim())) ||
+        (googleAdminEmail && AUTHORIZED_ADMIN_EMAILS.includes(googleAdminEmail))
+    );
 
   const desktopItemClass = (active: boolean) =>
     `px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 ${
