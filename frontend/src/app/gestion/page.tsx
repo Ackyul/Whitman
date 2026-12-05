@@ -23,10 +23,6 @@ import {
   updateCourseApi,
   deleteCourseApi,
   checkGestionAccessApi,
-  fetchGestionAccessListApi,
-  addGestionAccessEmailApi,
-  removeGestionAccessEmailApi,
-  GestionAccessItem,
 } from '../../lib/api';
 import { AcademicClass, EducationLevel, HierarchyLevel, User, Course } from '../../types';
 import {
@@ -106,26 +102,21 @@ export default function GestionAcademicaPage() {
   const [dbEmailAllowed, setDbEmailAllowed] = useState(false);
   const [manualLocked, setManualLocked] = useState(false);
 
-  // Gestión de correos autorizados (solo visible para el administrador principal)
-  const [showAccessModal, setShowAccessModal] = useState(false);
-  const [allowedEmails, setAllowedEmails] = useState<GestionAccessItem[]>([]);
-  const [newAccessEmail, setNewAccessEmail] = useState('');
-  const [newAccessName, setNewAccessName] = useState('');
-  const [savingAccess, setSavingAccess] = useState(false);
-
   const isMasterAdmin = Boolean(
     !manualLocked &&
       ((currentUser?.email && currentUser.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL) ||
         (googleAdmin?.email && googleAdmin.email.toLowerCase().trim() === AUTHORIZED_ADMIN_EMAIL))
   );
 
-  const isSecretaryRole = Boolean(
+  const isDirectorOrSecretary = Boolean(
     currentUser &&
-      (currentUser.hierarchy === 'SECRETARIO' ||
-        /secretar/i.test(currentUser.hierarchyTitle || ''))
+      (currentUser.role === 'ADMIN' ||
+        currentUser.hierarchy === 'DIRECTOR' ||
+        currentUser.hierarchy === 'SECRETARIO' ||
+        /director|secretar/i.test(currentUser.hierarchyTitle || ''))
   );
 
-  const hasAccess = !manualLocked && (isMasterAdmin || dbEmailAllowed || isSecretaryRole);
+  const hasAccess = !manualLocked && (isMasterAdmin || dbEmailAllowed || isDirectorOrSecretary);
 
   // Alumnos y padres nunca deben ver la pantalla de Gestión (redirigir a su inicio)
   useEffect(() => {
@@ -133,11 +124,6 @@ export default function GestionAcademicaPage() {
       router.replace('/dashboard');
     }
   }, [currentUser, hasAccess, router]);
-
-  const loadAllowedEmails = async () => {
-    const list = await fetchGestionAccessListApi();
-    setAllowedEmails(list);
-  };
 
   // Cargar sesión de Google guardada y verificar si sigue autorizada en BD
   useEffect(() => {
@@ -186,34 +172,6 @@ export default function GestionAcademicaPage() {
       active = false;
     };
   }, [currentUser?.email]);
-
-  const handleAddAccessEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAccessEmail.trim()) return;
-    setSavingAccess(true);
-    try {
-      const res = await addGestionAccessEmailApi(newAccessEmail.trim(), newAccessName.trim());
-      notify('success', res.message || 'Correo autorizado.');
-      setNewAccessEmail('');
-      setNewAccessName('');
-      await loadAllowedEmails();
-    } catch (err: any) {
-      notify('error', err.message || 'Error al agregar correo');
-    } finally {
-      setSavingAccess(false);
-    }
-  };
-
-  const handleRemoveAccessEmail = async (email: string) => {
-    if (!confirm(`¿Quitar acceso a Gestión a ${email}?`)) return;
-    try {
-      const res = await removeGestionAccessEmailApi(email);
-      notify('success', res.message || 'Acceso revocado.');
-      await loadAllowedEmails();
-    } catch (err: any) {
-      notify('error', err.message || 'Error al revocar acceso');
-    }
-  };
 
   // Cargar Google GSI e inicializar renderButton y prompt
   useEffect(() => {
@@ -1251,19 +1209,6 @@ export default function GestionAcademicaPage() {
               <span className="text-sm font-bold text-slate-900">Respaldo de base de datos</span>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              {isMasterAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAccessModal(true);
-                    loadAllowedEmails();
-                  }}
-                  className="w-full sm:w-auto bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold px-4 py-2.5 min-h-11 rounded-xl text-sm transition flex items-center justify-center gap-2 shrink-0"
-                >
-                  <Users className="w-4 h-4" />
-                  <span>Accesos</span>
-                </button>
-              )}
               <a
                 href="/api/admin/backup?download=true"
                 className="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-2.5 min-h-11 rounded-xl text-sm transition flex items-center justify-center gap-2 shrink-0"
@@ -2840,101 +2785,6 @@ export default function GestionAcademicaPage() {
           </div>
         );
       })()}
-
-      {/* Modal Accesos a Gestión (solo administrador principal) */}
-      {showAccessModal && isMasterAdmin && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 border border-slate-200">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900">Accesos a Gestión</h3>
-              <button
-                type="button"
-                onClick={() => setShowAccessModal(false)}
-                aria-label="Cerrar"
-                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddAccessEmail} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Correo de Google *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="ejemplo@gmail.com"
-                  value={newAccessEmail}
-                  onChange={(e) => setNewAccessEmail(e.target.value)}
-                  className="w-full text-base sm:text-sm border border-slate-200 rounded-xl px-3.5 py-3 min-h-11"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Nombre o cargo (opcional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ej: Coordinación Académica"
-                  value={newAccessName}
-                  onChange={(e) => setNewAccessName(e.target.value)}
-                  className="w-full text-base sm:text-sm border border-slate-200 rounded-xl px-3.5 py-3 min-h-11"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={savingAccess}
-                className="w-full bg-burgundy-900 hover:bg-burgundy-800 text-white font-bold rounded-xl px-4 py-3 text-sm min-h-11 transition disabled:opacity-50"
-              >
-                {savingAccess ? 'Guardando...' : 'Dar acceso'}
-              </button>
-            </form>
-
-            <div className="border-t border-slate-100 pt-3 space-y-2">
-              <p className="text-xs font-bold text-slate-500">Correos autorizados</p>
-
-              {/* Administrador principal fijo */}
-              <div className="flex items-center justify-between gap-2 bg-burgundy-50 border border-burgundy-200 rounded-xl px-3.5 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-burgundy-950 truncate">{AUTHORIZED_ADMIN_EMAIL}</p>
-                  <p className="text-xs text-burgundy-700">Administrador principal</p>
-                </div>
-                <ShieldCheck className="w-4 h-4 text-burgundy-800 shrink-0" />
-              </div>
-
-              {allowedEmails.length === 0 ? (
-                <p className="text-sm text-slate-400 py-2 text-center">
-                  No hay otros correos agregados.
-                </p>
-              ) : (
-                <div className="space-y-2 max-h-56 overflow-y-auto">
-                  {allowedEmails.map((item) => (
-                    <div
-                      key={item.email}
-                      className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-900 truncate">{item.email}</p>
-                        {item.name && <p className="text-xs text-slate-500 truncate">{item.name}</p>}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveAccessEmail(item.email)}
-                        aria-label={`Quitar acceso a ${item.email}`}
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-white transition shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal Ver Alumnos del Aula + Cambio Masivo de Aula */}
       {viewClassModal && (() => {
