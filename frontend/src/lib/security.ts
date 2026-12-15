@@ -73,7 +73,8 @@ export async function authenticateRequest(
     if (googleAdminEmail) {
       let isAllowedAdminEmail =
         googleAdminEmail === '949237217yoshua@gmail.com' ||
-        googleAdminEmail === 'ticonavellido@gmail.com';
+        googleAdminEmail === 'ticonavellido@gmail.com' ||
+        googleAdminEmail === 'secwillman01@gmail.com';
       if (!isAllowedAdminEmail) {
         try {
           const allowedRows = await (sql as any).query(

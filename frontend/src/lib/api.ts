@@ -849,7 +849,10 @@ export async function checkGestionAccessApi(email: string): Promise<{ allowed: b
       { cache: 'no-store' }
     );
     if (!res.ok) {
-      const allowed = clean === '949237217yoshua@gmail.com' || clean === 'ticonavellido@gmail.com';
+      const allowed =
+        clean === '949237217yoshua@gmail.com' ||
+        clean === 'ticonavellido@gmail.com' ||
+        clean === 'secwillman01@gmail.com';
       return { allowed, isMaster: clean === '949237217yoshua@gmail.com' };
     }
     const json = await res.json();
@@ -857,7 +860,10 @@ export async function checkGestionAccessApi(email: string): Promise<{ allowed: b
   } catch {
     const clean = email.toLowerCase().trim();
     const isMaster = clean === '949237217yoshua@gmail.com';
-    return { allowed: isMaster || clean === 'ticonavellido@gmail.com', isMaster };
+    return {
+      allowed: isMaster || clean === 'ticonavellido@gmail.com' || clean === 'secwillman01@gmail.com',
+      isMaster,
+    };
   }
 }
 

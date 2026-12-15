@@ -3,7 +3,7 @@ import { sql } from '@/lib/db';
 import { sanitizeString } from '@/lib/security';
 
 const MASTER_ADMIN_EMAIL = '949237217yoshua@gmail.com';
-const DEFAULT_ALLOWED_EMAILS = ['949237217yoshua@gmail.com', 'ticonavellido@gmail.com'];
+const DEFAULT_ALLOWED_EMAILS = ['949237217yoshua@gmail.com', 'ticonavellido@gmail.com', 'secwillman01@gmail.com'];
 
 async function ensureAccessTable() {
   if (!sql) return;
