@@ -299,7 +299,7 @@ export async function updateAttendanceStatus(
   status: string,
   notes?: string
 ): Promise<AttendanceRecord> {
-  const res = await fetchWithTimeout(`${API_BASE}/api/attendance/${id}`, {
+  const res = await fetchWithTimeout(`${getApiBase()}/api/attendance/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status, notes }),
